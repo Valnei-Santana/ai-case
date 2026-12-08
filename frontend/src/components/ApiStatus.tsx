@@ -1,9 +1,5 @@
 import { useHealth } from '../api/health';
 
-/**
- * Indicador do status da API no cabeçalho.
- * Serve também como primeira prova de que front e back estão conectados.
- */
 export function ApiStatus() {
   const { data, isLoading, isError } = useHealth();
 

@@ -1,6 +1,5 @@
 import { PageHeader } from '../components/PageHeader';
 
-/** Tela de análise: registro da leitura, diagnóstico e prescrição (implementação nos próximos commits). */
 export function AnalysisPage() {
   return (
     <PageHeader

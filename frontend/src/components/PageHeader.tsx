@@ -1,11 +1,9 @@
 interface PageHeaderProps {
-  /** Rótulo pequeno acima do título (ex.: "Coleção"). */
   kicker: string;
   title: string;
   description?: string;
 }
 
-/** Cabeçalho padrão de cada tela. */
 export function PageHeader({ kicker, title, description }: PageHeaderProps) {
   return (
     <div className="page-header">

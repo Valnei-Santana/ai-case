@@ -3,10 +3,6 @@ import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { AppModule } from '../src/app.module';
 
-/**
- * Teste de integração (e2e): sobe a aplicação inteira em memória e faz
- * requisições HTTP reais contra ela, sem precisar de servidor rodando.
- */
 describe('Health (e2e)', () => {
   let app: INestApplication;
 
@@ -16,7 +12,7 @@ describe('Health (e2e)', () => {
     }).compile();
 
     app = moduleRef.createNestApplication();
-    // Mesmo prefixo configurado no main.ts
+    // Mesmo prefixo do main.ts
     app.setGlobalPrefix('api');
     await app.init();
   });

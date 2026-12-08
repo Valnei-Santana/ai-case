@@ -1,6 +1,5 @@
 import { PageHeader } from '../components/PageHeader';
 
-/** Tela de histórico: análises anteriores com filtros e detalhes (implementação nos próximos commits). */
 export function HistoryPage() {
   return (
     <PageHeader

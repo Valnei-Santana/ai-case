@@ -1,11 +1,3 @@
-/**
- * Cliente HTTP mínimo para a API.
- *
- * Todas as chamadas usam caminhos relativos ("/api/..."): em desenvolvimento o
- * proxy do Vite encaminha para a API; em produção, o Nginx.
- */
-
-/** Erro de API com status HTTP e corpo de resposta, para tratamento na interface. */
 export class ApiError extends Error {
   constructor(
     message: string,

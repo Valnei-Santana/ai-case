@@ -1,0 +1,173 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+/// Níveis de luminosidade aceitos para planta e leitura.
+enum Luminosity {
+  LOW
+  INDIRECT
+  DIRECT
+}
+
+/// Parâmetro ambiental analisado.
+enum Parameter {
+  TEMPERATURE
+  HUMIDITY
+  LUMINOSITY
+}
+
+/// Tipo de violação detectada pelas regras do backend.
+enum ViolationCondition {
+  ABOVE_MAX
+  BELOW_MIN
+  MISMATCH
+}
+
+/// Gravidade de uma violação, também usada como prioridade da recomendação.
+enum Severity {
+  LOW
+  MEDIUM
+  HIGH
+}
+
+/// Resultado das regras: OK (sem violações) ou ATTENTION (com violações).
+enum ConditionStatus {
+  OK
+  ATTENTION
+}
+
+/// Como terminou o processamento das recomendações.
+enum ProcessingStatus {
+  COMPLETED
+  PARTIAL
+  FALLBACK
+  NOT_REQUIRED
+}
+
+/// De onde vieram as recomendações exibidas ao usuário.
+enum RecommendationSource {
+  LLM
+  SIMILAR_CASE
+  RULES
+  NONE
+}
+
+/// Direção da ação recomendada (usada na checagem de consistência).
+enum Direction {
+  INCREASE
+  DECREASE
+}
+
+/// Situação da recomendação após a validação do backend.
+enum RecommendationStatus {
+  ACCEPTED
+  DISCARDED
+}
+
+/// Planta cadastrada e seus limites ideais.
+model Plant {
+  id             Int        @id @default(autoincrement())
+  name           String     @db.VarChar(100)
+  species        String     @db.VarChar(150)
+  temperatureMin Float      @map("temperature_min")
+  temperatureMax Float      @map("temperature_max")
+  humidityMin    Float      @map("humidity_min")
+  humidityMax    Float      @map("humidity_max")
+  luminosity     Luminosity
+  createdAt      DateTime   @default(now()) @map("created_at")
+  updatedAt      DateTime   @updatedAt @map("updated_at")
+
+  analyses Analysis[]
+
+  @@map("plants")
+}
+
+/// Uma leitura de ambiente e o resultado completo da sua análise.
+model Analysis {
+  id Int @id @default(autoincrement())
+
+  /// Nulo se a planta for excluída depois: o histórico é preservado.
+  plantId Int?   @map("plant_id")
+  plant   Plant? @relation(fields: [plantId], references: [id], onDelete: SetNull)
+
+  plantName              String     @map("plant_name") @db.VarChar(100)
+  plantSpecies           String     @map("plant_species") @db.VarChar(150)
+  expectedTemperatureMin Float      @map("expected_temperature_min")
+  expectedTemperatureMax Float      @map("expected_temperature_max")
+  expectedHumidityMin    Float      @map("expected_humidity_min")
+  expectedHumidityMax    Float      @map("expected_humidity_max")
+  expectedLuminosity     Luminosity @map("expected_luminosity")
+
+  temperature Float
+  humidity    Float
+  luminosity  Luminosity
+
+  conditionStatus      ConditionStatus      @map("condition_status")
+  processingStatus     ProcessingStatus     @map("processing_status")
+  recommendationSource RecommendationSource @map("recommendation_source")
+  diagnosis            String?              @db.Text
+  /// Chave determinística do problema (ex.: "TEMPERATURE:ABOVE_MAX:HIGH|HUMIDITY:BELOW_MIN:MEDIUM"),
+  /// usada para encontrar casos similares já validados.
+  problemSignature     String               @map("problem_signature") @db.VarChar(255)
+
+  llmProvider     String? @map("llm_provider") @db.VarChar(50)
+  llmModel        String? @map("llm_model") @db.VarChar(100)
+  promptVersion   String? @map("prompt_version") @db.VarChar(20)
+  llmLatencyMs    Int?    @map("llm_latency_ms")
+  llmInputTokens  Int?    @map("llm_input_tokens")
+  llmOutputTokens Int?    @map("llm_output_tokens")
+  llmError        String? @map("llm_error") @db.VarChar(500)
+
+  createdAt DateTime @default(now()) @map("created_at")
+
+  violations      Violation[]
+  recommendations Recommendation[]
+
+  @@index([plantId, createdAt])
+  @@index([createdAt])
+  @@index([problemSignature])
+  @@map("analyses")
+}
+
+/// Violação detectada pelas regras do backend (nunca pelo LLM).
+/// Valores esperado e lido não são duplicados aqui: estão na análise.
+model Violation {
+  id         Int      @id @default(autoincrement())
+  analysisId Int      @map("analysis_id")
+  analysis   Analysis @relation(fields: [analysisId], references: [id], onDelete: Cascade)
+
+  parameter Parameter
+  condition ViolationCondition
+  /// Distância até o limite violado (°C ou pontos percentuais). Nulo em MISMATCH.
+  deviation Float?
+  severity  Severity
+
+  @@index([analysisId])
+  @@map("violations")
+}
+
+/// Recomendação de cuidado. Guarda também as DESCARTADAS pela validação,
+/// para transparência e para medir a qualidade das respostas do LLM.
+model Recommendation {
+  id         Int      @id @default(autoincrement())
+  analysisId Int      @map("analysis_id")
+  analysis   Analysis @relation(fields: [analysisId], references: [id], onDelete: Cascade)
+
+  /// Ordem de exibição
+  position      Int
+  parameter     Parameter?
+  direction     Direction?
+  action        String               @db.Text
+  reason        String               @db.Text
+  priority      Severity
+  status        RecommendationStatus @default(ACCEPTED)
+  discardReason String?              @map("discard_reason") @db.VarChar(255)
+
+  @@index([analysisId, position])
+  @@map("recommendations")
+}

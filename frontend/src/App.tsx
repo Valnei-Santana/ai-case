@@ -5,7 +5,6 @@ import { HistoryPage } from './pages/HistoryPage';
 import { NotFoundPage } from './pages/NotFoundPage';
 import { PlantsPage } from './pages/PlantsPage';
 
-/** Rotas da aplicação. Todas compartilham o mesmo Layout (cabeçalho + navegação). */
 export function App() {
   return (
     <Routes>

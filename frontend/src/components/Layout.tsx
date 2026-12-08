@@ -7,7 +7,6 @@ const NAV_ITEMS = [
   { to: '/historico', label: '03 Histórico', end: false },
 ];
 
-/** Estrutura comum a todas as telas: cabeçalho com marca, navegação e status da API. */
 export function Layout() {
   return (
     <div className="app">

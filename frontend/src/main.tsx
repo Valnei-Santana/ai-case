@@ -5,16 +5,9 @@ import { BrowserRouter } from 'react-router-dom';
 import { App } from './App';
 import './styles/global.css';
 
-/**
- * Ponto de entrada do frontend.
- *
- * - QueryClientProvider (TanStack Query): cache, loading e erro das chamadas à API.
- * - BrowserRouter: navegação entre as telas (Plantas, Análise, Histórico).
- */
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
-      // Uma nova tentativa automática em caso de falha de rede
       retry: 1,
       refetchOnWindowFocus: false,
     },
