@@ -1,0 +1,20 @@
+# Dependências e builds
+node_modules/
+dist/
+coverage/
+
+# Banco de dados local (SQLite)
+*.db
+*.db-journal
+
+# Variáveis de ambiente: NUNCA versionar (apenas o .env.example)
+.env
+.env.*
+!.env.example
+
+# IDE / sistema operacional
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*.log

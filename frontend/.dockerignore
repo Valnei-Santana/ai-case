@@ -1,0 +1,9 @@
+# Evita enviar arquivos desnecessários (ou sensíveis) para o build do Docker.
+node_modules
+dist
+coverage
+*.db
+*.db-journal
+.env
+.env.*
+*.log

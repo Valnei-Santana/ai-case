@@ -1,0 +1,62 @@
+# =============================================================================
+# SmartGarden AI - Docker Compose
+# =============================================================================
+#
+# Como usar:
+#   1. (opcional) cp .env.example .env
+#   2. docker compose up --build
+#      (cada projeto precisa do seu package-lock.json: rode "npm install"
+#       em backend/ e em frontend/ ao menos uma vez antes)
+#   3. Acesse:
+#        - Frontend:  http://localhost:8080
+#        - API:       http://localhost:3000/api/health
+#
+# Serviços:
+#   - api   Backend NestJS
+#   - web   Frontend React servido pelo Nginx (que também faz proxy de /api)
+#
+# Será adicionado num próximo commit:
+#   - ollama  (opcional) LLM local, via --profile local-llm
+# =============================================================================
+
+name: smartgarden
+
+services:
+  # ---------------------------------------------------------------------------
+  # Backend - NestJS
+  # ---------------------------------------------------------------------------
+  api:
+    build:
+      context: ./backend
+    container_name: smartgarden-api
+    env_file:
+      # O .env é opcional: sem ele, a API usa os valores padrão.
+      - path: .env
+        required: false
+    environment:
+      PORT: 3000
+    ports:
+      - "3000:3000"
+    healthcheck:
+      # Usado depois pelo serviço "web" para só subir quando a API estiver pronta
+      test: ["CMD", "wget", "-qO-", "http://localhost:3000/api/health"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 10s
+    restart: unless-stopped
+
+  # ---------------------------------------------------------------------------
+  # Frontend - React (build estático) + Nginx
+  # ---------------------------------------------------------------------------
+  web:
+    build:
+      context: ./frontend
+    container_name: smartgarden-web
+    ports:
+      - "8080:80"
+    depends_on:
+      # Só sobe depois que o healthcheck da API passar
+      api:
+        condition: service_healthy
+    restart: unless-stopped
