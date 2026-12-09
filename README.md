@@ -14,8 +14,8 @@ ai-case/
 │   ├── prisma/              Schema do banco e migrations (Prisma)
 │   ├── src/
 │   │   ├── plants/          Cadastro de plantas (CRUD)
-│   │   ├── analysis/
-│   │   │   └── domain/      Regras de análise: violações, severidade, assinatura
+│   │   ├── analysis/        Análise de condições: rotas, histórico e recomendações
+│   │   │   └── domain/      Regras puras: violações, severidade, assinatura, recomendações por regras
 │   │   ├── health/          Health check
 │   │   ├── database/        PrismaService e seed
 │   │   ├── common/          Filtro de erros, pipes de validação, OpenAPI
@@ -241,6 +241,27 @@ O corpo segue o formato do enunciado:
 - O mínimo deve ser **menor** que o máximo.
 - `luminosity`: `LOW` (sombra), `INDIRECT` (luz indireta) ou `DIRECT` (sol direto).
 - Números enviados como texto (`"18"`) são rejeitados.
+
+### Análises
+
+| Método | Rota | Descrição | Respostas |
+|---|---|---|---|
+| `POST` | `/api/analyses` | Registra as condições ambientais de uma planta e devolve a análise completa | 201, 400, 404 |
+| `GET` | `/api/analyses` | Histórico paginado, da mais recente para a mais antiga. Filtros: `plantId`, `page` (padrão 1), `limit` (padrão 10, máximo 50) | 200, 400 |
+| `GET` | `/api/analyses/:id` | Detalhes de uma análise | 200, 400, 404 |
+
+Corpo do `POST` (formato do enunciado):
+
+```json
+{
+  "plantId": 1,
+  "environment": { "temperature": 32, "humidity": 35, "luminosity": "DIRECT" }
+}
+```
+
+A resposta traz a análise completa: snapshot dos parâmetros da planta, leitura, `status` (`OK` ou `ATTENTION`), violações com valor esperado, valor lido, desvio e severidade, diagnóstico, recomendações, recomendações descartadas e os dados do processamento (`processing`: status, origem das recomendações e metadados do LLM).
+
+Sem violações, o sistema não gera recomendações (`processing.status = NOT_REQUIRED`).
 
 ### Formato de erro
 

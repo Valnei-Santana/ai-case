@@ -1,7 +1,10 @@
 import type { SchemaObject } from '@nestjs/swagger/dist/interfaces/open-api-spec.interface';
 import { z } from 'zod';
 
-export function toOpenApiSchema(schema: z.ZodType, io: 'input' | 'output' = 'output'): SchemaObject {
+export function toOpenApiSchema(
+  schema: z.ZodType,
+  io: 'input' | 'output' = 'output',
+): SchemaObject {
   const jsonSchema: Record<string, unknown> = { ...z.toJSONSchema(schema, { io }) };
   delete jsonSchema.$schema;
   return jsonSchema as SchemaObject;

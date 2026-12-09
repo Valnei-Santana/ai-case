@@ -6,7 +6,7 @@ export const LUMINOSITY_VALUES = ['LOW', 'INDIRECT', 'DIRECT'] as const;
 export const TEMPERATURE_LIMITS = { min: -20, max: 60 };
 export const HUMIDITY_LIMITS = { min: 0, max: 100 };
 
-function boundedNumber(label: string, limits: { min: number; max: number }, unit: string) {
+export function boundedNumber(label: string, limits: { min: number; max: number }, unit: string) {
   return z
     .number({ message: `${label} deve ser um número` })
     .min(limits.min, { message: `${label} deve ser no mínimo ${limits.min}${unit}` })

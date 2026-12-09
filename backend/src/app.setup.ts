@@ -10,7 +10,9 @@ export function configureApp(app: INestApplication): void {
 export function setupSwagger(app: INestApplication): void {
   const config = new DocumentBuilder()
     .setTitle('SmartGarden AI')
-    .setDescription('API de cadastro de plantas, análise de condições ambientais e prescrição de cuidados.')
+    .setDescription(
+      'API de cadastro de plantas, análise de condições ambientais e prescrição de cuidados.',
+    )
     .setVersion('0.1.0')
     .build();
 

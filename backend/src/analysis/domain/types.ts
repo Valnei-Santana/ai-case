@@ -3,6 +3,7 @@ export type Severity = 'LOW' | 'MEDIUM' | 'HIGH';
 export type NumericParameter = 'TEMPERATURE' | 'HUMIDITY';
 export type Parameter = NumericParameter | 'LUMINOSITY';
 export type ConditionStatus = 'OK' | 'ATTENTION';
+export type Direction = 'INCREASE' | 'DECREASE';
 
 export interface Range {
   min: number;
@@ -45,4 +46,17 @@ export interface ConditionAnalysis {
   status: ConditionStatus;
   violations: Violation[];
   problemSignature: string;
+}
+
+export interface RecommendationDraft {
+  parameter: Parameter;
+  direction: Direction;
+  action: string;
+  reason: string;
+  priority: Severity;
+}
+
+export interface DiscardedRecommendation {
+  recommendation: RecommendationDraft;
+  reason: string;
 }
