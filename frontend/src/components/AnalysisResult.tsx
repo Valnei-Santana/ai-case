@@ -125,6 +125,7 @@ function TechnicalDetails({ analysis }: { analysis: Analysis }) {
         ? `${processing.inputTokens} / ${processing.outputTokens ?? 0}`
         : null,
     ],
+    ['Tentativas', processing.attempts !== null ? String(processing.attempts) : null],
     ['Falha da IA', processing.error],
   ].filter((row): row is [string, string] => Boolean(row[1]));
 

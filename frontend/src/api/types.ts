@@ -86,6 +86,7 @@ export interface Analysis {
     latencyMs: number | null;
     inputTokens: number | null;
     outputTokens: number | null;
+    attempts: number | null;
     error: string | null;
   };
   createdAt: string;

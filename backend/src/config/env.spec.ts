@@ -5,7 +5,8 @@ describe('loadEnv', () => {
     expect(loadEnv({})).toMatchObject({
       PORT: 3000,
       LLM_PROVIDER: 'fake',
-      LLM_TIMEOUT_MS: 15000,
+      LLM_TIMEOUT_MS: 8000,
+      LLM_TOTAL_TIMEOUT_MS: 20000,
       LLM_MAX_RETRIES: 1,
       PROMPT_VERSION: 'v2',
     });

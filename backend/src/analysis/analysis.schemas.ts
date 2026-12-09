@@ -102,6 +102,7 @@ export const analysisResponseSchema = z.object({
     latencyMs: z.number().int().nullable(),
     inputTokens: z.number().int().nullable(),
     outputTokens: z.number().int().nullable(),
+    attempts: z.number().int().nullable(),
     error: z.string().nullable(),
   }),
   createdAt: z.string(),

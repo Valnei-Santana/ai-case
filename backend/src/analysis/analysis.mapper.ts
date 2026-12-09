@@ -57,6 +57,7 @@ export function toAnalysisData(
     llmLatencyMs: outcome.llm?.latencyMs ?? null,
     llmInputTokens: outcome.llm?.inputTokens ?? null,
     llmOutputTokens: outcome.llm?.outputTokens ?? null,
+    llmAttempts: outcome.llm?.attempts ?? null,
     llmError: outcome.llm?.error?.slice(0, 500) ?? null,
     violations: {
       create: conditions.violations.map((violation) => ({
@@ -147,6 +148,7 @@ export function toAnalysisResponse(analysis: AnalysisWithDetails): AnalysisRespo
       latencyMs: analysis.llmLatencyMs,
       inputTokens: analysis.llmInputTokens,
       outputTokens: analysis.llmOutputTokens,
+      attempts: analysis.llmAttempts,
       error: analysis.llmError,
     },
     createdAt: analysis.createdAt.toISOString(),

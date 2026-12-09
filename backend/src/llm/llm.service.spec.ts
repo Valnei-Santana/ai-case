@@ -57,11 +57,12 @@ describe('LlmService', () => {
         promptVersion: 'v2',
         inputTokens: 100,
         outputTokens: 50,
+        attempts: 1,
         error: null,
       },
     });
     expect(stub.requests[0].user).toContain('"violations"');
-    expect(stub.requests[0].timeoutMs).toBe(15000);
+    expect(stub.requests[0].timeoutMs).toBe(8000);
   });
 
   it('tenta de novo após uma falha temporária', async () => {
@@ -74,6 +75,28 @@ describe('LlmService', () => {
 
     expect(result.ok).toBe(true);
     expect(stub.calls).toBe(2);
+  });
+
+  it('respeita o prazo total: a nova tentativa recebe só o tempo que resta', async () => {
+    const stub = new StubLlm(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 60));
+      throw timeout();
+    });
+    const service = new LlmService(
+      stub,
+      loadEnv({ LLM_MAX_RETRIES: '3', LLM_RETRY_DELAY_MS: '0', LLM_TOTAL_TIMEOUT_MS: '100' }),
+    );
+
+    const result = await service.generateRecommendations(context);
+
+    expect(stub.calls).toBe(2);
+    expect(stub.requests[0].timeoutMs).toBeLessThanOrEqual(100);
+    expect(stub.requests[1].timeoutMs).toBeLessThan(stub.requests[0].timeoutMs);
+    expect(result).toMatchObject({
+      ok: false,
+      error: 'Prazo total de 100 ms esgotado',
+      trace: { attempts: 2 },
+    });
   });
 
   it('desiste quando as tentativas acabam', async () => {

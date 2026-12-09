@@ -139,6 +139,7 @@ describe('Recomendações com LLM (e2e)', () => {
     expect(response.body.processing).toMatchObject({
       status: 'FALLBACK',
       source: 'RULES',
+      attempts: 2,
       error: 'Gemini não respondeu em 15000 ms',
     });
     expect(response.body.violations).toHaveLength(3);

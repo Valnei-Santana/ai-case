@@ -136,7 +136,7 @@ leitura ─► regras do backend ─► violações
                                                            não ─► RULES
 ```
 
-A análise é **sempre** salva, com o status do processamento, a origem das recomendações (`LLM`, `SIMILAR_CASE`, `RULES` ou `NONE`) e os metadados da chamada (provedor, modelo, versão do prompt, latência, tokens e erro).
+A análise é **sempre** salva, com o status do processamento, a origem das recomendações (`LLM`, `SIMILAR_CASE`, `RULES` ou `NONE`) e os metadados da chamada (provedor, modelo, versão do prompt, latência, tokens, número de tentativas e erro).
 
 ### O que o LLM recebe
 
@@ -170,7 +170,7 @@ Limitação conhecida: a ação continua sendo texto livre do modelo; um texto f
 
 | Situação | Tratamento |
 |---|---|
-| Timeout, HTTP 429/5xx, falha de rede, resposta vazia | Nova tentativa (`LLM_MAX_RETRIES`, com espera crescente) |
+| Timeout, HTTP 429/5xx, falha de rede, resposta vazia | Nova tentativa (`LLM_MAX_RETRIES`, com espera crescente), dentro do prazo total (`LLM_TOTAL_TIMEOUT_MS`) |
 | HTTP 4xx (ex.: chave inválida) | Sem nova tentativa: repetir não resolve |
 | JSON inválido ou fora do formato | Uma tentativa de correção; persistindo, fallback |
 | Todas as recomendações descartadas | Fallback |
@@ -204,8 +204,9 @@ Cada versão do prompt fica em `backend/src/llm/prompts/` com um `changelog`, e 
 |---|---|---|
 | `LLM_PROVIDER` | `fake` | `fake` ou `gemini` |
 | `GEMINI_API_KEY` | — | Obrigatória com `LLM_PROVIDER=gemini` |
-| `GEMINI_MODEL` | `gemini-2.5-flash` | Modelo do Gemini |
-| `LLM_TIMEOUT_MS` | `15000` | Tempo máximo por chamada |
+| `GEMINI_MODEL` | `gemini-3.5-flash-lite` | Modelo do Gemini |
+| `LLM_TIMEOUT_MS` | `8000` | Tempo máximo por chamada ao LLM |
+| `LLM_TOTAL_TIMEOUT_MS` | `20000` | Prazo total para gerar as recomendações, somando novas tentativas e correção; esgotado, o sistema usa o fallback |
 | `LLM_MAX_RETRIES` | `1` | Novas tentativas após falhas temporárias (0 a 3) |
 | `PROMPT_VERSION` | `v2` | Versão do prompt (`v1` ou `v2`) |
 
@@ -260,6 +261,7 @@ erDiagram
     int llm_latency_ms
     int llm_input_tokens
     int llm_output_tokens
+    int llm_attempts
     varchar llm_error
     datetime created_at
   }

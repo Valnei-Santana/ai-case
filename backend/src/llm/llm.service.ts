@@ -12,6 +12,7 @@ export interface LlmTrace {
   latencyMs: number;
   inputTokens: number | null;
   outputTokens: number | null;
+  attempts: number;
   error: string | null;
 }
 
@@ -71,6 +72,7 @@ export class LlmService {
     let user = prompt.user;
     let retries = 0;
     let repaired = false;
+    let attempts = 0;
 
     const trace = (error: string | null = null): LlmTrace => ({
       provider: this.provider.name,
@@ -79,16 +81,25 @@ export class LlmService {
       latencyMs: Date.now() - startedAt,
       inputTokens,
       outputTokens,
+      attempts,
       error,
     });
 
     while (true) {
+      // Cada tentativa usa o menor valor entre o timeout por chamada e o que resta do prazo total.
+      const remaining = this.env.LLM_TOTAL_TIMEOUT_MS - (Date.now() - startedAt);
+      if (remaining <= 0) {
+        const message = `Prazo total de ${this.env.LLM_TOTAL_TIMEOUT_MS} ms esgotado`;
+        return { ok: false, error: message, trace: trace(message) };
+      }
+
       let text: string;
+      attempts++;
       try {
         const response = await this.provider.generate({
           system: prompt.system,
           user,
-          timeoutMs: this.env.LLM_TIMEOUT_MS,
+          timeoutMs: Math.min(this.env.LLM_TIMEOUT_MS, remaining),
         });
         inputTokens = sum(inputTokens, response.inputTokens);
         outputTokens = sum(outputTokens, response.outputTokens);
