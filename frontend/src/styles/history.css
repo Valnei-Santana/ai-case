@@ -1,0 +1,130 @@
+.history-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 20px;
+  padding-bottom: 24px;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.history-header .page-header {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+.history-filter {
+  min-width: 220px;
+}
+
+.history-layout {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px;
+  align-items: flex-start;
+}
+
+.history-table {
+  flex: 999 1 640px;
+  min-width: 0;
+  padding: 0;
+  overflow: hidden;
+}
+
+.history-table[aria-busy='true'] {
+  opacity: 0.6;
+}
+
+.history-table__scroll {
+  overflow-x: auto;
+}
+
+.history-table table {
+  width: 100%;
+  min-width: 760px;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.history-table th {
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--color-border);
+  color: var(--color-text-muted);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 1px;
+  text-align: left;
+  text-transform: uppercase;
+}
+
+.history-table td {
+  padding: 10px 16px;
+  border-top: 1px solid var(--color-surface-2);
+}
+
+.history-table tr.is-selected {
+  background: #1a2620;
+  box-shadow: inset 3px 0 0 var(--color-accent);
+}
+
+.history-table .actions-cell {
+  padding: 6px 12px;
+  text-align: right;
+}
+
+.history-table__footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  border-top: 1px solid var(--color-border);
+  color: var(--color-text-muted);
+  font-size: 12px;
+}
+
+.history-detail {
+  display: flex;
+  flex: 1 1 340px;
+  flex-direction: column;
+  gap: 16px;
+  max-width: 440px;
+  min-width: 0;
+}
+
+.history-detail__head p {
+  margin: 0;
+  font-size: 12px;
+}
+
+.history-detail__head .panel__title {
+  margin-top: 4px;
+}
+
+.history-detail__species {
+  font-style: italic;
+}
+
+.history-detail__reading {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 14px 0 0;
+  padding-top: 14px;
+  border-top: 1px solid var(--color-border);
+  font-size: 13px;
+}
+
+.history-detail__reading dt {
+  color: var(--color-text-muted);
+  font-size: 11px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+
+.history-detail__reading dd {
+  margin: 2px 0 0;
+}
+

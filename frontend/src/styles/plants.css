@@ -102,14 +102,3 @@
   padding-top: 4px;
 }
 
-.btn--grow {
-  flex: 1;
-}
-
-.tone-ok {
-  color: var(--color-accent);
-}
-
-.input--italic {
-  font-style: italic;
-}
