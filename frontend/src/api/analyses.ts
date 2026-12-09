@@ -24,6 +24,9 @@ export function useCreateAnalysis() {
   return useMutation({
     mutationFn: (input: AnalysisInput) =>
       apiRequest<Analysis>('/analyses', { method: 'POST', body: JSON.stringify(input) }),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['analyses'] }),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['analyses'] });
+      void queryClient.invalidateQueries({ queryKey: ['plants'] });
+    },
   });
 }

@@ -63,7 +63,9 @@ export function formatDateTime(iso: string): string {
 
 export type PlantHealth = 'ok' | 'attention' | 'critical';
 
-export function plantHealth(analysis: Pick<Analysis, 'violations'> | undefined): PlantHealth {
+export function plantHealth(
+  analysis: { violations: { severity: Severity }[] } | null | undefined,
+): PlantHealth {
   if (!analysis || analysis.violations.length === 0) return 'ok';
   return analysis.violations.some((violation) => violation.severity === 'HIGH')
     ? 'critical'

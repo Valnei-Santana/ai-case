@@ -13,8 +13,11 @@ interface AnalysisCreateData extends Omit<Analysis, 'id' | 'createdAt' | 'plantI
   };
 }
 
+type Filter = number | { in: number[] } | undefined;
+
 interface AnalysisWhere {
-  plantId?: number;
+  id?: Filter;
+  plantId?: Filter;
 }
 
 // Substitui o PrismaService nos testes e2e: testa a camada HTTP sem precisar de MySQL.
@@ -103,17 +106,29 @@ export class InMemoryPrisma {
     count: async ({ where }: { where: AnalysisWhere }): Promise<number> =>
       this.filter(where).length,
 
+    groupBy: async ({ where }: { by: ['plantId']; where: AnalysisWhere; _max: { id: true } }) => {
+      const maxByPlant = new Map<number | null, number>();
+      for (const analysis of this.filter(where)) {
+        maxByPlant.set(
+          analysis.plantId,
+          Math.max(maxByPlant.get(analysis.plantId) ?? 0, analysis.id),
+        );
+      }
+      return [...maxByPlant].map(([plantId, id]) => ({ plantId, _max: { id } }));
+    },
+
     findUnique: async ({ where }: { where: { id: number } }): Promise<StoredAnalysis | null> => {
       const analysis = this.analyses.find((item) => item.id === where.id);
       return analysis ? structuredClone(analysis) : null;
     },
   };
 
-  private filter(where: AnalysisWhere): StoredAnalysis[] {
-    return this.analyses.filter((analysis) =>
-      Object.entries(where).every(
-        ([key, value]) => value === undefined || analysis[key as keyof AnalysisWhere] === value,
-      ),
+  private filter(where: AnalysisWhere = {}): StoredAnalysis[] {
+    const matches = (value: number | null, filter: Filter) =>
+      filter === undefined ||
+      (typeof filter === 'number' ? value === filter : value !== null && filter.in.includes(value));
+    return this.analyses.filter(
+      (analysis) => matches(analysis.id, where.id) && matches(analysis.plantId, where.plantId),
     );
   }
 

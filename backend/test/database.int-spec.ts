@@ -115,4 +115,18 @@ describe('Persistência no MySQL (integração)', () => {
     expect(await prisma.violation.count()).toBe(0);
     expect(await prisma.recommendation.count()).toBe(0);
   });
+
+  it('traz a última leitura de cada planta na listagem', async () => {
+    const first = await createPlant('Samambaia da sala');
+    await createPlant('Samambaia do quarto');
+    await analyze(first, { temperature: 22, humidity: 60, luminosity: 'INDIRECT' });
+    const latest = await analyze(first, { temperature: 32, humidity: 35, luminosity: 'DIRECT' });
+
+    const response = await request(server).get('/api/plants').expect(200);
+    const [sala, quarto] = response.body;
+
+    expect(sala.lastReading.analysisId).toBe(latest.body.id);
+    expect(sala.lastReading.violations).toHaveLength(3);
+    expect(quarto.lastReading).toBeNull();
+  });
 });

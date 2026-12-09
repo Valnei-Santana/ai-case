@@ -85,6 +85,33 @@ describe('Plants (e2e)', () => {
         'Samambaia',
       ]);
     });
+
+    it('traz a última leitura de cada planta, ou null quando não há leitura', async () => {
+      await request(server).post('/api/plants').send(samambaia).expect(201);
+      await request(server)
+        .post('/api/plants')
+        .send({ ...samambaia, name: 'Jiboia', species: 'Epipremnum aureum' })
+        .expect(201);
+      const analyze = (temperature: number) =>
+        request(server)
+          .post('/api/analyses')
+          .send({ plantId: 1, environment: { temperature, humidity: 60, luminosity: 'INDIRECT' } })
+          .expect(201);
+      await analyze(22);
+      const latest = await analyze(32);
+
+      const response = await request(server).get('/api/plants').expect(200);
+      const [jiboia, samambaiaResponse] = response.body;
+
+      expect(jiboia.lastReading).toBeNull();
+      expect(samambaiaResponse.lastReading).toEqual({
+        analysisId: latest.body.id,
+        createdAt: latest.body.createdAt,
+        status: 'ATTENTION',
+        environment: { temperature: 32, humidity: 60, luminosity: 'INDIRECT' },
+        violations: [{ parameter: 'TEMPERATURE', severity: 'HIGH' }],
+      });
+    });
   });
 
   describe('GET /api/plants/:id', () => {

@@ -1,12 +1,12 @@
-import type { Analysis, Parameter, Plant } from '../api/types';
+import type { LastReading, Parameter, Plant } from '../api/types';
 import { LUMINOSITY_LABEL, formatNumber } from '../lib/format';
 
 interface ConditionsTableProps {
   plant: Plant;
-  last?: Analysis;
+  last: LastReading | null;
 }
 
-function toneClass(analysis: Analysis | undefined, parameter: Parameter): string {
+function toneClass(analysis: LastReading | null, parameter: Parameter): string {
   if (!analysis) return 'muted';
   const violation = analysis.violations.find((item) => item.parameter === parameter);
   return violation ? `severity--${violation.severity.toLowerCase()}` : 'tone-ok';

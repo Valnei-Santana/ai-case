@@ -37,7 +37,7 @@ export function PlantDetailPage() {
   const items = history.data?.items ?? [];
   const total = history.data?.total ?? 0;
   const totalPages = history.data?.totalPages ?? 0;
-  const lastReading = useAnalyses({ plantId, page: 1, limit: 1 }).data?.items[0];
+  const lastReading = plant.data?.lastReading ?? null;
   const selected = items.find((item) => item.id === selectedId) ?? items[0];
 
   function setEditing(value: boolean) {

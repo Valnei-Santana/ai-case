@@ -14,8 +14,17 @@ export function ApiStatus() {
   };
 
   return (
-    <p className={`api-status api-status--${state}`} role="status" aria-live="polite">
-      <span aria-hidden="true">●</span> {isLoading ? labels.loading : labels[state]}
-    </p>
+    <a
+      href="/api/docs"
+      target="_blank"
+      rel="noreferrer"
+      className={`api-status api-status--${state}`}
+      title="Abrir a documentação da API (Swagger)"
+    >
+      <span aria-hidden="true">●</span>
+      <span aria-live="polite">{isLoading ? labels.loading : labels[state]}</span>
+      <span aria-hidden="true">↗</span>
+      <span className="sr-only">(documentação da API, abre em nova aba)</span>
+    </a>
   );
 }

@@ -1,5 +1,4 @@
 import { Link } from 'react-router-dom';
-import { useAnalyses } from '../api/analyses';
 import type { Plant } from '../api/types';
 import { formatDateTime, plantHealth, situationLabel } from '../lib/format';
 import { ConditionsTable } from './ConditionsTable';
@@ -12,8 +11,7 @@ interface PlantCardProps {
 }
 
 export function PlantCard({ plant, onDelete, deleting }: PlantCardProps) {
-  const latest = useAnalyses({ plantId: plant.id, page: 1, limit: 1 });
-  const last = latest.data?.items[0];
+  const last = plant.lastReading;
   const detailPath = `/plantas/${plant.id}`;
 
   return (

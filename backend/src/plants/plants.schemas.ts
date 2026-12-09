@@ -55,6 +55,23 @@ export type PlantInput = z.infer<typeof plantInputSchema>;
 
 const rangeOutput = z.object({ min: z.number(), max: z.number() });
 
+const lastReadingSchema = z.object({
+  analysisId: z.number().int(),
+  createdAt: z.string(),
+  status: z.enum(['OK', 'ATTENTION']),
+  environment: z.object({
+    temperature: z.number(),
+    humidity: z.number(),
+    luminosity: luminositySchema,
+  }),
+  violations: z.array(
+    z.object({
+      parameter: z.enum(['TEMPERATURE', 'HUMIDITY', 'LUMINOSITY']),
+      severity: z.enum(['LOW', 'MEDIUM', 'HIGH']),
+    }),
+  ),
+});
+
 export const plantResponseSchema = z.object({
   id: z.number().int(),
   name: z.string(),
@@ -64,6 +81,7 @@ export const plantResponseSchema = z.object({
     humidity: rangeOutput,
     luminosity: luminositySchema,
   }),
+  lastReading: lastReadingSchema.nullable(),
   createdAt: z.string(),
   updatedAt: z.string(),
 });

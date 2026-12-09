@@ -135,13 +135,18 @@ button {
   font-family: var(--font-mono);
   font-size: 12px;
   color: var(--color-text-muted);
+  text-decoration: none;
 }
 
-.api-status--online span {
+.api-status:hover {
+  color: var(--color-text);
+}
+
+.api-status--online span:first-child {
   color: var(--color-accent);
 }
 
-.api-status--offline span {
+.api-status--offline span:first-child {
   color: var(--color-danger);
 }
 

@@ -1,7 +1,23 @@
-import type { Plant, Prisma } from '@prisma/client';
+import type { Analysis, Plant, Prisma, Violation } from '@prisma/client';
 import type { PlantInput, PlantResponse } from './plants.schemas';
 
-export function toPlantResponse(plant: Plant): PlantResponse {
+export type LatestAnalysis = Pick<
+  Analysis,
+  'id' | 'plantId' | 'createdAt' | 'conditionStatus' | 'temperature' | 'humidity' | 'luminosity'
+> & { violations: Pick<Violation, 'parameter' | 'severity'>[] };
+
+export const LATEST_ANALYSIS_SELECT = {
+  id: true,
+  plantId: true,
+  createdAt: true,
+  conditionStatus: true,
+  temperature: true,
+  humidity: true,
+  luminosity: true,
+  violations: { select: { parameter: true, severity: true } },
+} satisfies Prisma.AnalysisSelect;
+
+export function toPlantResponse(plant: Plant, latest?: LatestAnalysis): PlantResponse {
   return {
     id: plant.id,
     name: plant.name,
@@ -11,6 +27,19 @@ export function toPlantResponse(plant: Plant): PlantResponse {
       humidity: { min: plant.humidityMin, max: plant.humidityMax },
       luminosity: plant.luminosity,
     },
+    lastReading: latest
+      ? {
+          analysisId: latest.id,
+          createdAt: latest.createdAt.toISOString(),
+          status: latest.conditionStatus,
+          environment: {
+            temperature: latest.temperature,
+            humidity: latest.humidity,
+            luminosity: latest.luminosity,
+          },
+          violations: latest.violations.map(({ parameter, severity }) => ({ parameter, severity })),
+        }
+      : null,
     createdAt: plant.createdAt.toISOString(),
     updatedAt: plant.updatedAt.toISOString(),
   };

@@ -17,11 +17,20 @@ export interface PlantParameters {
   luminosity: Luminosity;
 }
 
+export interface LastReading {
+  analysisId: number;
+  createdAt: string;
+  status: ConditionStatus;
+  environment: EnvironmentReading;
+  violations: { parameter: Parameter; severity: Severity }[];
+}
+
 export interface Plant {
   id: number;
   name: string;
   species: string;
   parameters: PlantParameters;
+  lastReading: LastReading | null;
   createdAt: string;
   updatedAt: string;
 }
