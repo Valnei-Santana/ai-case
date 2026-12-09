@@ -3,6 +3,16 @@ import type { LlmProvider, LlmRawResponse, LlmRequest } from './llm-provider';
 
 const BASE_URL = 'https://generativelanguage.googleapis.com/v1beta/models';
 
+interface GeminiErrorBody {
+  error?: { message?: string };
+}
+
+async function readErrorMessage(response: Response): Promise<string> {
+  const body = (await response.json().catch(() => null)) as GeminiErrorBody | null;
+  const message = body?.error?.message?.trim();
+  return message ? `: ${message.slice(0, 200)}` : '';
+}
+
 interface GeminiResponse {
   candidates?: { content?: { parts?: { text?: string }[] } }[];
   usageMetadata?: { promptTokenCount?: number; candidatesTokenCount?: number };
@@ -39,7 +49,7 @@ export class GeminiProvider implements LlmProvider {
         // 429 e 5xx são temporários; 4xx (chave inválida, requisição malformada) não adianta repetir.
         const retryable = response.status === 429 || response.status >= 500;
         throw new LlmError(
-          `Gemini respondeu HTTP ${response.status}`,
+          `Gemini respondeu HTTP ${response.status}${await readErrorMessage(response)}`,
           retryable ? 'UNAVAILABLE' : 'REJECTED',
           retryable,
         );

@@ -49,6 +49,19 @@ describe('GeminiProvider', () => {
     expect((error as LlmError).retryable).toBe(retryable);
   });
 
+  it('inclui a mensagem de erro do Gemini no motivo da falha', async () => {
+    mockFetch(async () =>
+      Response.json(
+        { error: { message: 'API key not valid. Please pass a valid API key.' } },
+        { status: 400 },
+      ),
+    );
+
+    await expect(provider.generate(request)).rejects.toThrow(
+      'Gemini respondeu HTTP 400: API key not valid. Please pass a valid API key.',
+    );
+  });
+
   it('interrompe a chamada no timeout', async () => {
     mockFetch(
       (_url, init) =>
