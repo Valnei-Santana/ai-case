@@ -7,7 +7,9 @@ async function main(): Promise<void> {
   try {
     const existing = await prisma.plant.count();
     if (existing > 0) {
-      console.log(`[seed] O banco já tem ${existing} planta(s); nenhuma planta de exemplo foi criada.`);
+      console.log(
+        `[seed] O banco já tem ${existing} planta(s); nenhuma planta de exemplo foi criada.`,
+      );
       return;
     }
     await prisma.plant.createMany({ data: SEED_PLANTS });

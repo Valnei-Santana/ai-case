@@ -7,7 +7,7 @@ describe('loadEnv', () => {
       LLM_PROVIDER: 'fake',
       LLM_TIMEOUT_MS: 15000,
       LLM_MAX_RETRIES: 1,
-      PROMPT_VERSION: 'v1',
+      PROMPT_VERSION: 'v2',
     });
   });
 

@@ -42,10 +42,18 @@ describe('reviewRecommendations', () => {
     expect(result.uncovered).toEqual(coldViolations);
   });
 
-  it('aceita a recomendação coerente e usa a severidade calculada como prioridade', () => {
-    const result = reviewRecommendations(coldViolations, [draft({ priority: 'LOW' })]);
+  it('aceita a recomendação coerente com justificativa e prioridade calculadas pelo backend', () => {
+    const suggestion = draft({ priority: 'LOW', reason: 'Temperatura 9 °C abaixo do mínimo.' });
 
-    expect(result.accepted).toEqual([draft({ priority: 'MEDIUM' })]);
+    const result = reviewRecommendations(coldViolations, [suggestion]);
+
+    expect(result.accepted).toEqual([
+      {
+        ...suggestion,
+        reason: 'Temperatura 3 °C abaixo do mínimo de 18 °C (lido: 15 °C).',
+        priority: 'MEDIUM',
+      },
+    ]);
     expect(result.discarded).toEqual([]);
     expect(result.uncovered).toEqual([]);
   });
@@ -72,7 +80,13 @@ describe('reviewRecommendations', () => {
 
     const result = reviewRecommendations(violations, [moreLight, lessLight]);
 
-    expect(result.accepted).toEqual([{ ...lessLight, priority: 'MEDIUM' }]);
+    expect(result.accepted).toEqual([
+      {
+        ...lessLight,
+        reason: 'Luminosidade direta; a espécie precisa de luz indireta.',
+        priority: 'MEDIUM',
+      },
+    ]);
     expect(result.discarded[0].reason).toBe(
       'Contradiz o diagnóstico: a luminosidade está acima do ideal; é preciso diminuir.',
     );
@@ -88,6 +102,17 @@ describe('reviewRecommendations', () => {
     const result = reviewRecommendations(violations, [draft({ direction: 'DECREASE' })]);
 
     expect(result.uncovered.map((violation) => violation.parameter)).toEqual(['HUMIDITY']);
+  });
+
+  it('aceita sugestões sem justificativa nem prioridade', () => {
+    const result = reviewRecommendations(coldViolations, [
+      { parameter: 'TEMPERATURE', direction: 'INCREASE', action: 'Aquecer o ambiente.' },
+    ]);
+
+    expect(result.accepted[0]).toMatchObject({
+      priority: 'MEDIUM',
+      reason: expect.stringContaining('3 °C'),
+    });
   });
 });
 

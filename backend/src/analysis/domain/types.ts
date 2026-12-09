@@ -56,6 +56,16 @@ export interface RecommendationDraft {
   priority: Severity;
 }
 
+// Sugestão recebida de fora do domínio (LLM ou caso similar): justificativa e prioridade são opcionais
+// porque o domínio sempre as recalcula a partir das violações.
+export interface RecommendationSuggestion {
+  parameter: Parameter;
+  direction: Direction;
+  action: string;
+  reason?: string;
+  priority?: Severity;
+}
+
 export interface DiscardedRecommendation {
   recommendation: RecommendationDraft;
   reason: string;

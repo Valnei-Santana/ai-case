@@ -11,7 +11,9 @@ export class FakeLlmProvider implements LlmProvider {
     const payload = JSON.parse(user.split('\n\n')[0]) as { violations: Violation[] };
     const response = {
       diagnosis: buildRuleDiagnosis(payload.violations),
-      recommendations: buildRuleRecommendations(payload.violations),
+      recommendations: buildRuleRecommendations(payload.violations).map(
+        ({ parameter, direction, action }) => ({ parameter, direction, action }),
+      ),
     };
     return { text: JSON.stringify(response) };
   }

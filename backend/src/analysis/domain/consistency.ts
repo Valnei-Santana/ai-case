@@ -1,6 +1,12 @@
 import { LUMINOSITY_LEVEL } from './severity';
 import { describeViolation, requiredDirection } from './recommendations';
-import type { DiscardedRecommendation, Parameter, RecommendationDraft, Violation } from './types';
+import type {
+  DiscardedRecommendation,
+  Parameter,
+  RecommendationDraft,
+  RecommendationSuggestion,
+  Violation,
+} from './types';
 
 export interface ReviewResult {
   accepted: RecommendationDraft[];
@@ -28,38 +34,49 @@ function conditionLabel(violation: Violation): string {
   return violation.condition === 'ABOVE_MAX' ? 'acima do máximo' : 'abaixo do mínimo';
 }
 
-// Aceita só recomendações coerentes com as violações calculadas pelo backend.
-// A prioridade aceita é sempre a severidade da violação, não a sugerida pelo LLM.
+// Aceita só sugestões coerentes com as violações calculadas pelo backend. Nas aceitas, a justificativa
+// e a prioridade vêm sempre do backend: números citados pelo modelo nunca chegam ao usuário.
 export function reviewRecommendations(
   violations: Violation[],
-  drafts: RecommendationDraft[],
+  suggestions: RecommendationSuggestion[],
 ): ReviewResult {
   const accepted: RecommendationDraft[] = [];
   const discarded: DiscardedRecommendation[] = [];
 
-  for (const draft of drafts) {
-    const violation = violations.find((item) => item.parameter === draft.parameter);
-    const name = PARAMETER_NAME[draft.parameter];
+  for (const suggestion of suggestions) {
+    const violation = violations.find((item) => item.parameter === suggestion.parameter);
+    const name = PARAMETER_NAME[suggestion.parameter];
+    const asDraft: RecommendationDraft = {
+      parameter: suggestion.parameter,
+      direction: suggestion.direction,
+      action: suggestion.action,
+      reason: suggestion.reason ?? '',
+      priority: suggestion.priority ?? 'LOW',
+    };
 
     if (!violation) {
       discarded.push({
-        recommendation: draft,
+        recommendation: asDraft,
         reason: `Não há violação de ${name} nesta leitura.`,
       });
       continue;
     }
 
     const expected = requiredDirection(violation);
-    if (draft.direction !== expected) {
+    if (suggestion.direction !== expected) {
       const needed = expected === 'INCREASE' ? 'aumentar' : 'diminuir';
       discarded.push({
-        recommendation: draft,
+        recommendation: asDraft,
         reason: `Contradiz o diagnóstico: a ${name} está ${conditionLabel(violation)}; é preciso ${needed}.`,
       });
       continue;
     }
 
-    accepted.push({ ...draft, priority: violation.severity });
+    accepted.push({
+      ...asDraft,
+      reason: describeViolation(violation),
+      priority: violation.severity,
+    });
   }
 
   const uncovered = violations.filter(
@@ -68,22 +85,14 @@ export function reviewRecommendations(
   return { accepted, discarded, uncovered };
 }
 
-// Reaproveita as ações de um caso similar já validado, recalculando justificativa e
-// prioridade com os valores da leitura atual.
+// Reaproveita as ações de um caso similar já validado; ações de parâmetros que não estão
+// violados agora são ignoradas, e justificativa e prioridade são recalculadas com a leitura atual.
 export function adaptPreviousRecommendations(
   previous: PreviousRecommendation[],
   violations: Violation[],
 ): ReviewResult {
-  const drafts = previous.flatMap((recommendation) => {
-    const violation = violations.find((item) => item.parameter === recommendation.parameter);
-    if (!violation) return [];
-    return [
-      {
-        ...recommendation,
-        reason: describeViolation(violation),
-        priority: violation.severity,
-      },
-    ];
-  });
-  return reviewRecommendations(violations, drafts);
+  const applicable = previous.filter((recommendation) =>
+    violations.some((violation) => violation.parameter === recommendation.parameter),
+  );
+  return reviewRecommendations(violations, applicable);
 }

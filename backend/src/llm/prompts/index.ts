@@ -1,8 +1,10 @@
 import type { PromptTemplate } from './types';
 import { promptV1 } from './v1';
+import { promptV2 } from './v2';
 
 const PROMPTS: Record<string, PromptTemplate> = {
   [promptV1.version]: promptV1,
+  [promptV2.version]: promptV2,
 };
 
 export function getPrompt(version: string): PromptTemplate {

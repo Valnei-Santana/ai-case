@@ -12,7 +12,7 @@ const envSchema = z
     LLM_TIMEOUT_MS: z.coerce.number().int().positive().default(15000),
     LLM_MAX_RETRIES: z.coerce.number().int().min(0).max(3).default(1),
     LLM_RETRY_DELAY_MS: z.coerce.number().int().min(0).default(500),
-    PROMPT_VERSION: z.string().trim().min(1).default('v1'),
+    PROMPT_VERSION: z.string().trim().min(1).default('v2'),
   })
   .refine((env) => env.LLM_PROVIDER !== 'gemini' || Boolean(env.GEMINI_API_KEY), {
     message: 'é obrigatória quando LLM_PROVIDER=gemini',
