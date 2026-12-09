@@ -5,9 +5,10 @@ import { configureApp, setupSwagger } from './app.setup';
 
 async function bootstrap(): Promise<void> {
   try {
-    process.loadEnvFile();
+    // .env único na raiz do repositório; no Docker ele não existe e valem as variáveis do compose.
+    process.loadEnvFile('../.env');
   } catch {
-    // Sem arquivo .env: valem as variáveis já definidas no ambiente (ex.: Docker).
+    // Sem arquivo .env: valem as variáveis já definidas no ambiente.
   }
 
   const app = await NestFactory.create(AppModule);

@@ -395,7 +395,7 @@ Todas as rotas respondem erros no mesmo formato:
 
 ## Pré-requisitos
 
-- Node.js 22+ (há um `.nvmrc` na raiz: `nvm use`)
+- Node.js 22.9+ (há um `.nvmrc` na raiz: `nvm use`)
 - npm 10+
 - Docker Desktop (opcional, para rodar em containers)
 
@@ -410,14 +410,19 @@ A API precisa do MySQL. O jeito mais simples é subir só o banco pelo Docker:
 docker compose up -d db
 ```
 
+Crie o arquivo de configuração **na raiz** (um único `.env`, usado tanto pelo Docker quanto pela API rodando localmente):
+
+```bash
+cp .env.example .env       # no Windows (PowerShell): Copy-Item .env.example .env
+```
+
 Depois, em dois terminais:
 
 ```bash
 # Terminal 1 - API em http://localhost:3000/api
 cd backend
-cp .env.example .env       # no Windows (PowerShell): Copy-Item .env.example .env
 npm install                # também gera o Prisma Client
-npx prisma migrate deploy  # cria as tabelas
+npm run prisma:deploy      # cria as tabelas
 npm run db:seed            # plantas de exemplo
 npm run start:dev
 
@@ -429,7 +434,7 @@ npm run dev
 
 Em desenvolvimento, o Vite encaminha as chamadas `/api` para a API (proxy), então o frontend e a API conversam sem configuração de CORS. O cabeçalho do frontend mostra se a API está online.
 
-Para inspecionar o banco: `npm run prisma:studio` (em `backend/`) ou qualquer cliente MySQL em `localhost:3307` (usuário `root`, senha `root`).
+Os scripts da API (`start:dev`, `prisma:*`, `db:seed`) leem o `.env` da raiz. Para inspecionar o banco: `npm run prisma:studio` (em `backend/`) ou qualquer cliente MySQL em `localhost:3307` (usuário `root`, senha `root`).
 
 ### Com Docker
 
