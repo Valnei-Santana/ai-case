@@ -1,17 +1,20 @@
 import { Logger } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
+import { configureApp, setupSwagger } from './app.setup';
 
 async function bootstrap(): Promise<void> {
   const app = await NestFactory.create(AppModule);
 
-  app.setGlobalPrefix('api');
+  configureApp(app);
+  setupSwagger(app);
   app.enableShutdownHooks();
 
   const port = Number(process.env.PORT ?? 3000);
   await app.listen(port);
 
   Logger.log(`API disponível em http://localhost:${port}/api`, 'Bootstrap');
+  Logger.log(`Swagger disponível em http://localhost:${port}/api/docs`, 'Bootstrap');
 }
 
 void bootstrap();

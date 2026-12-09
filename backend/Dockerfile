@@ -25,4 +25,4 @@ EXPOSE 3000
 
 USER node
 
-CMD ["sh", "-c", "npx prisma migrate deploy && node dist/infra/database/seed.js && node dist/main.js"]
+CMD ["sh", "-c", "npx prisma migrate deploy && node dist/database/seed.js && node dist/main.js"]

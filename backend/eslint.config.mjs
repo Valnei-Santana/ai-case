@@ -18,4 +18,25 @@ export default tseslint.config(
       '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_' }],
     },
   },
+  {
+    // Regra de dependência: o domínio só contém lógica pura.
+    files: ['src/**/domain/**/*.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: ['@nestjs/*', '@prisma/*', 'express', 'zod'],
+              message: 'O domínio deve ser puro: sem framework, banco ou validação de fronteira.',
+            },
+            {
+              group: ['**/database/**', '**/llm/**', '**/common/**'],
+              message: 'O domínio não pode depender de infraestrutura.',
+            },
+          ],
+        },
+      ],
+    },
+  },
 );

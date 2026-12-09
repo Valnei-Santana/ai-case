@@ -13,11 +13,13 @@ ai-case/
 ├── backend/                 API NestJS
 │   ├── prisma/              Schema do banco e migrations (Prisma)
 │   ├── src/
-│   │   ├── domain/          Regras de negócio puras (sem dependência de framework)
-│   │   ├── modules/         Módulos do Nest (controllers e services por funcionalidade)
-│   │   ├── infra/           Integrações externas (banco de dados, LLM) e seed
-│   │   ├── common/          Itens transversais (filtros de erro, pipes)
-│   │   └── config/          Configuração e validação de variáveis de ambiente
+│   │   ├── plants/          Cadastro de plantas (CRUD)
+│   │   ├── health/          Health check
+│   │   ├── database/        PrismaService e seed
+│   │   ├── common/          Filtro de erros, pipes de validação, OpenAPI
+│   │   ├── app.module.ts
+│   │   ├── app.setup.ts     Prefixo /api, filtro global e Swagger
+│   │   └── main.ts
 │   └── test/                Testes de integração (e2e)
 ├── frontend/                React + Vite
 │   └── src/
@@ -38,8 +40,28 @@ ai-case/
 | Backend | NestJS 11, TypeScript (strict) |
 | Frontend | React 19, Vite, React Router, TanStack Query |
 | Banco de dados | MySQL 8, Prisma ORM (migrations e seed) |
+| Validação e documentação | Zod, Swagger (OpenAPI) |
 | Testes | Jest + Supertest |
 | Infra | Docker Compose, Nginx |
+
+## Arquitetura do backend
+
+O código é organizado em **módulos por área do negócio** (os *feature modules* recomendados pela documentação do NestJS), e não em pastas por camada técnica: tudo o que pertence a plantas fica em `plants/`, tudo o que pertence à análise ficará em `analysis/`. Dentro de cada módulo, as camadas continuam separadas: controller (HTTP), service (caso de uso) e, quando há regras de negócio, `domain/`.
+
+```
+src/plants/
+├── plants.module.ts       registra controller e service no Nest
+├── plants.controller.ts   camada HTTP: rotas, validação de entrada, Swagger
+├── plants.service.ts      caso de uso: buscar, criar, atualizar, excluir
+├── plants.schemas.ts      schemas Zod da entrada e da saída (os DTOs)
+└── plants.mapper.ts       converte o formato da API ↔ colunas do banco
+```
+
+**Regras de negócio ficam em pastas `domain/`** dentro do módulo que as usa (a análise terá `src/analysis/domain/`). O código de domínio é puro: só funções e tipos TypeScript, sem NestJS, sem Prisma, sem Zod. Isso permite testá-lo sem mocks e garante que as regras não dependem do LLM nem do banco.
+
+Essa regra é **verificada pelo ESLint**: um arquivo dentro de qualquer `domain/` que importe `@nestjs/*`, `@prisma/*`, `zod` ou código de `database/`, `llm/` ou `common/` faz o lint falhar.
+
+**Validação com Zod.** A validação segue a abordagem de schemas descrita na documentação do NestJS (*Pipes → Object schema validation*); os tipos de entrada e saída (DTOs) são inferidos dos schemas. Ver também [API › Decisões](#decisões-1).
 
 ## Banco de dados
 
@@ -140,6 +162,68 @@ erDiagram
 - **Unidades:** temperatura em °C e umidade em % (0 a 100). `FLOAT` é suficiente para leituras de sensor; não há cálculos financeiros que exijam `DECIMAL`.
 - **Ids numéricos (`AUTO_INCREMENT`).** O formato `PLANT-001` do enunciado é tratado como apresentação: o frontend formata o id.
 
+## API
+
+Documentação interativa (Swagger): **http://localhost:3000/api/docs** (no Docker, também em http://localhost:8080/api/docs). O schema OpenAPI em JSON fica em `/api/docs-json`.
+
+### Plantas
+
+| Método | Rota | Descrição | Respostas |
+|---|---|---|---|
+| `GET` | `/api/plants` | Lista as plantas, em ordem alfabética | 200 |
+| `GET` | `/api/plants/:id` | Busca uma planta | 200, 400, 404 |
+| `POST` | `/api/plants` | Cadastra uma planta | 201, 400 |
+| `PUT` | `/api/plants/:id` | Atualiza todos os dados de uma planta | 200, 400, 404 |
+| `DELETE` | `/api/plants/:id` | Exclui uma planta (o histórico de análises é mantido) | 204, 400, 404 |
+
+O corpo segue o formato do enunciado:
+
+```json
+{
+  "name": "Samambaia",
+  "species": "Nephrolepis exaltata",
+  "parameters": {
+    "temperature": { "min": 18, "max": 28 },
+    "humidity": { "min": 50, "max": 80 },
+    "luminosity": "INDIRECT"
+  }
+}
+```
+
+**Regras de validação:**
+
+- `name` (até 100 caracteres) e `species` (até 150) são obrigatórios; espaços nas pontas são removidos.
+- Temperatura entre -20 °C e 60 °C; umidade entre 0% e 100%.
+- O mínimo deve ser **menor** que o máximo.
+- `luminosity`: `LOW` (sombra), `INDIRECT` (luz indireta) ou `DIRECT` (sol direto).
+- Números enviados como texto (`"18"`) são rejeitados.
+
+### Formato de erro
+
+Todas as rotas respondem erros no mesmo formato:
+
+```json
+{
+  "statusCode": 400,
+  "error": "BAD_REQUEST",
+  "message": "Dados inválidos",
+  "details": [
+    { "field": "parameters.temperature.min", "message": "Temperatura: o mínimo deve ser menor que o máximo" }
+  ],
+  "path": "/api/plants",
+  "timestamp": "2026-12-08T19:40:00.000Z"
+}
+```
+
+`details` aparece só em erros de validação. Erros inesperados respondem 500 com uma mensagem genérica, sem expor detalhes internos (que ficam no log).
+
+### Decisões
+
+- **Zod em vez de `class-validator`** (o padrão do Nest): a mesma biblioteca vai validar a entrada da API, a resposta do LLM e as variáveis de ambiente. Um *pipe* próprio (`ZodValidationPipe`) aplica os schemas, e o Swagger é gerado a partir deles (`z.toJSONSchema`), então a documentação não fica desatualizada em relação à validação.
+- **Contrato aninhado, banco plano.** A API usa o formato do enunciado (`parameters.temperature.min`); um *mapper* converte para as colunas da tabela. O formato da API pode mudar sem migration, e vice-versa.
+- **`PUT` em vez de `PATCH`.** O formulário sempre envia a planta completa, o que simplifica a validação (o mesmo schema do cadastro).
+- **Sem camada de repositório.** O service usa o Prisma diretamente; com operações simples de CRUD, um repositório só repassaria chamadas. A lógica de negócio que importa (análise) fica no domínio, isolada.
+
 ## Pré-requisitos
 
 - Node.js 22+ (há um `.nvmrc` na raiz: `nvm use`)
@@ -202,9 +286,11 @@ Para apagar também os dados do banco: `docker compose down -v`.
 
 ```bash
 cd backend
-npm test             # testes unitários
-npm run test:e2e     # testes de integração
+npm test             # testes unitários (regras de validação)
+npm run test:e2e     # testes de integração das rotas HTTP
 
 cd ../frontend
 npm run typecheck    # checagem de tipos
 ```
+
+Os testes de integração sobem a aplicação inteira e fazem requisições HTTP reais, mas usam um banco **em memória** no lugar do Prisma: testam rotas, validação, códigos de status e formato de erro sem precisar de MySQL.
