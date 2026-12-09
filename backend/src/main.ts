@@ -4,6 +4,12 @@ import { AppModule } from './app.module';
 import { configureApp, setupSwagger } from './app.setup';
 
 async function bootstrap(): Promise<void> {
+  try {
+    process.loadEnvFile();
+  } catch {
+    // Sem arquivo .env: valem as variáveis já definidas no ambiente (ex.: Docker).
+  }
+
   const app = await NestFactory.create(AppModule);
 
   configureApp(app);

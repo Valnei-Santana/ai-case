@@ -23,8 +23,14 @@ export class AnalysisService {
       throw new NotFoundException(`Planta ${input.plantId} não encontrada`);
     }
 
-    const conditions = analyzeConditions(toPlantLimits(plant), input.environment);
-    const outcome = await this.recommendations.recommend(conditions);
+    const limits = toPlantLimits(plant);
+    const conditions = analyzeConditions(limits, input.environment);
+    const outcome = await this.recommendations.recommend({
+      plant: { name: plant.name, species: plant.species },
+      limits,
+      reading: input.environment,
+      conditions,
+    });
 
     // Análise, violações e recomendações são gravadas num único create aninhado (atômico).
     const analysis = await this.prisma.analysis.create({

@@ -15,7 +15,9 @@ ai-case/
 │   ├── src/
 │   │   ├── plants/          Cadastro de plantas (CRUD)
 │   │   ├── analysis/        Análise de condições: rotas, histórico e recomendações
-│   │   │   └── domain/      Regras puras: violações, severidade, assinatura, recomendações por regras
+│   │   │   └── domain/      Regras puras: violações, severidade, consistência, recomendações por regras
+│   │   ├── llm/             Integração com LLM: interface, provedores, prompts versionados
+│   │   ├── config/          Validação das variáveis de ambiente
 │   │   ├── health/          Health check
 │   │   ├── database/        PrismaService e seed
 │   │   ├── common/          Filtro de erros, pipes de validação, OpenAPI
@@ -106,6 +108,90 @@ TEMPERATURE:ABOVE_MAX:HIGH|HUMIDITY:BELOW_MIN:MEDIUM|LUMINOSITY:INDIRECT>DIRECT:
 ```
 
 Ela não depende do valor exato lido (33 °C e 34 °C acima de 28 °C geram a mesma chave), só do tipo e da severidade de cada violação. É usada para encontrar **casos similares já validados** quando o LLM estiver indisponível. Na luminosidade, a chave registra a direção (`INDIRECT>DIRECT` é excesso de luz; `INDIRECT>LOW`, falta), porque as recomendações são opostas.
+
+## Integração com LLM
+
+O LLM é usado **apenas para redigir** o diagnóstico e as recomendações. Quem decide o que está errado são as regras do backend; quem decide se uma recomendação é aceita também.
+
+### Fluxo de uma análise
+
+```
+leitura ─► regras do backend ─► violações
+                                   │
+                 sem violações ────┴──► NOT_REQUIRED (o LLM não é chamado)
+                                   │
+                                   ▼
+                        LLM (timeout + nova tentativa)
+                                   │
+                  resposta validada com Zod (formato)
+                                   │
+              checagem de consistência com as violações
+                                   │
+          ┌────────────────────────┼─────────────────────────┐
+     todas aceitas         parte aceita            nenhuma aceita / LLM falhou
+      COMPLETED       PARTIAL (completa com regras)        FALLBACK
+                                                            │
+                                         caso similar já validado? ── sim ─► SIMILAR_CASE
+                                                            │
+                                                           não ─► RULES
+```
+
+A análise é **sempre** salva, com o status do processamento, a origem das recomendações (`LLM`, `SIMILAR_CASE`, `RULES` ou `NONE`) e os metadados da chamada (provedor, modelo, versão do prompt, latência, tokens e erro).
+
+### O que o LLM recebe
+
+Um JSON com a planta (nome e espécie), os parâmetros ideais, a leitura e **as violações já calculadas pelo backend** (com desvio e severidade). O prompt pede uma recomendação por violação, com `parameter`, `direction` (`INCREASE` ou `DECREASE`), `action`, `priority` e `reason` citando os valores informados.
+
+### Validação da resposta
+
+1. **Formato:** o JSON é validado com Zod (`llm-output.schema.ts`). Blocos de markdown (```json) são removidos antes. Se a resposta for inválida, o modelo recebe **uma** chance de correção, com o erro de validação no prompt.
+2. **Consistência** (`analysis/domain/consistency.ts`): cada recomendação é comparada com as violações.
+   - Recomendação para um parâmetro **sem violação** → descartada.
+   - Direção **contrária** à violação → descartada. Ex.: temperatura de 15 °C (abaixo do mínimo) e o modelo sugere "reduzir a temperatura" → descartada com o motivo *"Contradiz o diagnóstico: a temperatura está abaixo do mínimo; é preciso aumentar."* (cenário especial do enunciado).
+   - **Prioridade:** a aceita sempre recebe a severidade calculada pelo backend, não a sugerida pelo modelo.
+3. **Violações sem recomendação aceita** recebem a recomendação por regras.
+
+As recomendações descartadas são **salvas e exibidas** com o motivo: o usuário vê o que foi filtrado, e o histórico permite medir a qualidade das respostas do modelo.
+
+### Falhas e fallback
+
+| Situação | Tratamento |
+|---|---|
+| Timeout, HTTP 429/5xx, falha de rede, resposta vazia | Nova tentativa (`LLM_MAX_RETRIES`, com espera crescente) |
+| HTTP 4xx (ex.: chave inválida) | Sem nova tentativa: repetir não resolve |
+| JSON inválido ou fora do formato | Uma tentativa de correção; persistindo, fallback |
+| Todas as recomendações descartadas | Fallback |
+| Fallback | 1º: **caso similar** (mesma espécie e mesma assinatura do problema, de uma análise em que o LLM respondeu e tudo foi aceito); as ações são reaproveitadas, mas justificativa e prioridade são recalculadas com os valores atuais. 2º: **regras fixas**. |
+
+Nenhuma falha do LLM derruba a requisição: as violações são sempre devolvidas, e o motivo da falha fica em `processing.error`.
+
+### Provedores
+
+A integração passa por uma interface (`LlmProvider`), e o provedor é escolhido por configuração:
+
+| `LLM_PROVIDER` | Uso |
+|---|---|
+| `fake` (padrão) | Provedor local e determinístico que gera recomendações a partir das regras. Permite rodar e avaliar a aplicação **sem chave de API e sem custo**. |
+| `gemini` | Google Gemini via API REST. Requer `GEMINI_API_KEY` ([gerar chave](https://aistudio.google.com/apikey)). |
+
+Nos testes, o provedor é substituído por um controlado pelo próprio teste, para simular respostas corretas, contraditórias, inválidas, timeouts e indisponibilidade.
+
+### Versionamento de prompts
+
+Cada versão do prompt fica em `backend/src/llm/prompts/` com um `changelog`, e a versão em uso é escolhida por `PROMPT_VERSION`. Toda análise registra a versão usada, o que permite comparar versões pelo histórico e voltar a uma anterior sem mudar código.
+
+### Configuração
+
+| Variável | Padrão | Descrição |
+|---|---|---|
+| `LLM_PROVIDER` | `fake` | `fake` ou `gemini` |
+| `GEMINI_API_KEY` | — | Obrigatória com `LLM_PROVIDER=gemini` |
+| `GEMINI_MODEL` | `gemini-2.5-flash` | Modelo do Gemini |
+| `LLM_TIMEOUT_MS` | `15000` | Tempo máximo por chamada |
+| `LLM_MAX_RETRIES` | `1` | Novas tentativas após falhas temporárias (0 a 3) |
+| `PROMPT_VERSION` | `v1` | Versão do prompt |
+
+As variáveis são validadas na inicialização: uma configuração inválida (ex.: `gemini` sem chave) impede a API de subir, com uma mensagem indicando o problema.
 
 ## Banco de dados
 
@@ -358,4 +444,12 @@ cd ../frontend
 npm run typecheck    # checagem de tipos
 ```
 
-Os testes de integração sobem a aplicação inteira e fazem requisições HTTP reais, mas usam um banco **em memória** no lugar do Prisma: testam rotas, validação, códigos de status e formato de erro sem precisar de MySQL.
+Os testes de integração sobem a aplicação inteira e fazem requisições HTTP reais, mas usam um banco **em memória** no lugar do Prisma e um provedor de LLM controlado pelo teste. Assim cobrem rotas, validação, códigos de status e formato de erro, além dos cenários de IA, sem precisar de MySQL nem de chave de API:
+
+- resposta correta do LLM (`COMPLETED`);
+- recomendação contraditória descartada, o cenário especial dos 15 °C (`FALLBACK` por regras);
+- parte das recomendações aceita, com o restante completado por regras (`PARTIAL`);
+- timeout com nova tentativa e fallback;
+- reaproveitamento de caso similar quando o LLM está indisponível;
+- resposta fora do formato, com tentativa de correção;
+- sem violações, o LLM não é chamado.
