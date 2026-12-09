@@ -3,7 +3,6 @@ import { Luminosity } from '@prisma/client';
 // Samambaia com os parâmetros do enunciado; as demais são fictícias.
 export const SEED_PLANTS = [
   {
-    id: 1,
     name: 'Samambaia',
     species: 'Nephrolepis exaltata',
     temperatureMin: 18,
@@ -13,7 +12,6 @@ export const SEED_PLANTS = [
     luminosity: Luminosity.INDIRECT,
   },
   {
-    id: 2,
     name: 'Jiboia',
     species: 'Epipremnum aureum',
     temperatureMin: 18,
@@ -23,7 +21,6 @@ export const SEED_PLANTS = [
     luminosity: Luminosity.INDIRECT,
   },
   {
-    id: 3,
     name: 'Espada-de-são-jorge',
     species: 'Dracaena trifasciata',
     temperatureMin: 15,
@@ -33,7 +30,6 @@ export const SEED_PLANTS = [
     luminosity: Luminosity.DIRECT,
   },
   {
-    id: 4,
     name: 'Lírio-da-paz',
     species: 'Spathiphyllum wallisii',
     temperatureMin: 18,
