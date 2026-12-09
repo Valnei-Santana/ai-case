@@ -9,6 +9,8 @@ describe('loadEnv', () => {
       LLM_TOTAL_TIMEOUT_MS: 20000,
       LLM_MAX_RETRIES: 1,
       PROMPT_VERSION: 'v2',
+      LLM_MAX_OUTPUT_TOKENS: 1024,
+      LLM_CACHE_TTL_HOURS: 168,
     });
   });
 

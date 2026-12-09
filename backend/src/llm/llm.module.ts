@@ -12,7 +12,11 @@ import { LlmService } from './llm.service';
       inject: [ENV],
       useFactory: (env: Env): LlmProvider =>
         env.LLM_PROVIDER === 'gemini'
-          ? new GeminiProvider(env.GEMINI_API_KEY ?? '', env.GEMINI_MODEL)
+          ? new GeminiProvider(
+              env.GEMINI_API_KEY ?? '',
+              env.GEMINI_MODEL,
+              env.LLM_MAX_OUTPUT_TOKENS,
+            )
           : new FakeLlmProvider(),
     },
     LlmService,

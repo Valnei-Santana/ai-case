@@ -13,6 +13,8 @@ const envSchema = z
     LLM_TOTAL_TIMEOUT_MS: z.coerce.number().int().positive().default(20000),
     LLM_MAX_RETRIES: z.coerce.number().int().min(0).max(3).default(1),
     LLM_RETRY_DELAY_MS: z.coerce.number().int().min(0).default(500),
+    LLM_MAX_OUTPUT_TOKENS: z.coerce.number().int().min(256).max(8192).default(1024),
+    LLM_CACHE_TTL_HOURS: z.coerce.number().int().min(0).default(168),
     PROMPT_VERSION: z.string().trim().min(1).default('v2'),
   })
   .refine((env) => env.LLM_PROVIDER !== 'gemini' || Boolean(env.GEMINI_API_KEY), {

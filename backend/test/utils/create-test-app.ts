@@ -11,6 +11,7 @@ import { InMemoryPrisma } from './in-memory-prisma';
 interface TestAppOptions {
   llm?: LlmProvider;
   prisma?: object;
+  env?: Record<string, string>;
 }
 
 export async function createTestApp(
@@ -21,7 +22,7 @@ export async function createTestApp(
     .overrideProvider(PrismaService)
     .useValue(prisma)
     .overrideProvider(ENV)
-    .useValue(loadEnv({ LLM_RETRY_DELAY_MS: '0' }))
+    .useValue(loadEnv({ LLM_RETRY_DELAY_MS: '0', LLM_CACHE_TTL_HOURS: '0', ...options.env }))
     .overrideProvider(LLM_PROVIDER)
     .useValue(options.llm ?? new FakeLlmProvider())
     .compile();

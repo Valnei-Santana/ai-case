@@ -25,7 +25,8 @@ export class InMemoryPrisma {
   private plants: Plant[] = [];
   private analyses: StoredAnalysis[] = [];
   private nextId = { plant: 1, analysis: 1, violation: 1, recommendation: 1 };
-  private clock = Date.UTC(2026, 11, 8, 12, 0, 0);
+  // Relógio próprio, crescente, para ordenar o histórico de forma determinística.
+  private clock = Date.now();
 
   private now(): Date {
     this.clock += 1000;
@@ -115,6 +116,31 @@ export class InMemoryPrisma {
         );
       }
       return [...maxByPlant].map(([plantId, id]) => ({ plantId, _max: { id } }));
+    },
+
+    // Igualdade em cada campo, mais createdAt >= gte: o suficiente para a busca do cache.
+    findFirst: async ({
+      where,
+    }: {
+      where: Record<string, unknown> & { createdAt?: { gte: Date } };
+    }): Promise<StoredAnalysis | null> => {
+      const { createdAt, ...fields } = where;
+      const match = this.analyses
+        .filter(
+          (analysis) =>
+            (!createdAt || analysis.createdAt >= createdAt.gte) &&
+            Object.entries(fields).every(
+              ([key, value]) => analysis[key as keyof StoredAnalysis] === value,
+            ),
+        )
+        .sort((a, b) => b.id - a.id)[0];
+      if (!match) return null;
+      return structuredClone({
+        ...match,
+        recommendations: match.recommendations
+          .filter((recommendation) => recommendation.status === 'ACCEPTED')
+          .sort((a, b) => a.position - b.position),
+      });
     },
 
     findUnique: async ({ where }: { where: { id: number } }): Promise<StoredAnalysis | null> => {

@@ -105,6 +105,7 @@ export const analysisResponseSchema = z.object({
     outputTokens: z.number().int().nullable(),
     attempts: z.number().int().nullable(),
     error: z.string().nullable(),
+    cachedFrom: z.number().int().nullable(),
   }),
   createdAt: z.string(),
 });

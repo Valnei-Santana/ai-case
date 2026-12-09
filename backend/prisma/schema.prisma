@@ -119,6 +119,8 @@ model Analysis {
   llmOutputTokens Int?    @map("llm_output_tokens")
   llmAttempts     Int?    @map("llm_attempts")
   llmError        String? @map("llm_error") @db.VarChar(500)
+  /// Análise de onde as recomendações foram reaproveitadas (cache), sem nova chamada ao LLM
+  cachedFromId    Int?    @map("cached_from_analysis_id")
 
   createdAt DateTime @default(now()) @map("created_at")
 
@@ -127,6 +129,7 @@ model Analysis {
 
   @@index([plantId, createdAt])
   @@index([createdAt])
+  @@index([temperature, humidity, luminosity])
   @@map("analyses")
 }
 

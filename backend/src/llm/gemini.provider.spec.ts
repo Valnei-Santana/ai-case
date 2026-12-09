@@ -10,7 +10,7 @@ function mockFetch(implementation: (url: string, init: RequestInit) => Promise<R
 }
 
 describe('GeminiProvider', () => {
-  const provider = new GeminiProvider('chave-de-teste', 'gemini-2.5-flash');
+  const provider = new GeminiProvider('chave-de-teste', 'gemini-2.5-flash', 512);
 
   afterEach(() => {
     jest.restoreAllMocks();
@@ -32,7 +32,24 @@ describe('GeminiProvider', () => {
     expect((init?.headers as Record<string, string>)['x-goog-api-key']).toBe('chave-de-teste');
     const body = JSON.parse(String(init?.body));
     expect(body.generationConfig.responseMimeType).toBe('application/json');
+    expect(body.generationConfig.maxOutputTokens).toBe(512);
     expect(body.systemInstruction.parts[0].text).toBe('instruções');
+  });
+
+  it('não repete quando a resposta é cortada no limite de tokens', async () => {
+    mockFetch(async () =>
+      Response.json({
+        candidates: [
+          { content: { parts: [{ text: '{"diagnosis":"Calor e' }] }, finishReason: 'MAX_TOKENS' },
+        ],
+      }),
+    );
+
+    const error = await provider.generate(request).catch((caught: unknown) => caught);
+
+    expect(error).toBeInstanceOf(LlmError);
+    expect((error as LlmError).retryable).toBe(false);
+    expect((error as LlmError).message).toBe('Resposta do Gemini cortada no limite de 512 tokens');
   });
 
   it.each([

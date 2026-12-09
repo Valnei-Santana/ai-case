@@ -14,7 +14,7 @@ async function readErrorMessage(response: Response): Promise<string> {
 }
 
 interface GeminiResponse {
-  candidates?: { content?: { parts?: { text?: string }[] } }[];
+  candidates?: { content?: { parts?: { text?: string }[] }; finishReason?: string }[];
   usageMetadata?: { promptTokenCount?: number; candidatesTokenCount?: number };
 }
 
@@ -24,6 +24,7 @@ export class GeminiProvider implements LlmProvider {
   constructor(
     private readonly apiKey: string,
     readonly model: string,
+    private readonly maxOutputTokens = 1024,
   ) {}
 
   async generate({ system, user, timeoutMs }: LlmRequest): Promise<LlmRawResponse> {
@@ -39,7 +40,11 @@ export class GeminiProvider implements LlmProvider {
           body: JSON.stringify({
             systemInstruction: { parts: [{ text: system }] },
             contents: [{ role: 'user', parts: [{ text: user }] }],
-            generationConfig: { responseMimeType: 'application/json', temperature: 0.2 },
+            generationConfig: {
+              responseMimeType: 'application/json',
+              temperature: 0.2,
+              maxOutputTokens: this.maxOutputTokens,
+            },
           }),
           signal: controller.signal,
         },
@@ -56,6 +61,14 @@ export class GeminiProvider implements LlmProvider {
       }
 
       const body = (await response.json()) as GeminiResponse;
+      // Resposta cortada no teto é JSON incompleto; repetir gastaria os mesmos tokens.
+      if (body.candidates?.[0]?.finishReason === 'MAX_TOKENS') {
+        throw new LlmError(
+          `Resposta do Gemini cortada no limite de ${this.maxOutputTokens} tokens`,
+          'REJECTED',
+          false,
+        );
+      }
       const text = (body.candidates?.[0]?.content?.parts ?? [])
         .map((part) => part.text ?? '')
         .join('');

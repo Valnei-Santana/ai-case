@@ -21,7 +21,7 @@ describe('Persistência no MySQL (integração)', () => {
   let server: App;
 
   beforeAll(async () => {
-    ({ app } = await createTestApp({ prisma }));
+    ({ app } = await createTestApp({ prisma, env: { LLM_CACHE_TTL_HOURS: '168' } }));
     server = app.getHttpServer();
   });
 
@@ -128,5 +128,16 @@ describe('Persistência no MySQL (integração)', () => {
     expect(sala.lastReading.analysisId).toBe(latest.body.id);
     expect(sala.lastReading.violations).toHaveLength(3);
     expect(quarto.lastReading).toBeNull();
+  });
+
+  it('encontra no banco a análise idêntica para o cache, inclusive com decimais', async () => {
+    const plantId = await createPlant();
+    const reading = { temperature: 28.7, humidity: 47.3, luminosity: 'DIRECT' };
+    const first = await analyze(plantId, reading);
+
+    const second = await analyze(plantId, reading);
+
+    expect(second.body.processing.cachedFrom).toBe(first.body.id);
+    expect(second.body.recommendations).toEqual(first.body.recommendations);
   });
 });

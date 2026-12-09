@@ -79,6 +79,8 @@ Um único `.env` na raiz, usado pelo Docker e pela API local. As variáveis são
 | `LLM_TOTAL_TIMEOUT_MS` | `20000` | Prazo total, somando novas tentativas; esgotado, usa o fallback |
 | `LLM_MAX_RETRIES` | `1` | Novas tentativas em falhas temporárias (0 a 3) |
 | `LLM_RETRY_DELAY_MS` | `500` | Espera antes de uma nova tentativa |
+| `LLM_MAX_OUTPUT_TOKENS` | `1024` | Teto de tokens de cada resposta do LLM |
+| `LLM_CACHE_TTL_HOURS` | `168` | Por quanto tempo uma resposta pode ser reaproveitada; `0` desliga o cache |
 | `PROMPT_VERSION` | `v2` | Versão do prompt (`v1` ou `v2`) |
 
 ## 5. Testes
@@ -152,6 +154,7 @@ Toda análise é salva com o status do processamento, a origem das recomendaçõ
 - **Alerta de conflito** (`caution`): com umidade baixa e pouca luz, levar a planta ao sol resseca o ar. São três regras explícitas, detectadas pelas direções exigidas e não pelo texto do modelo.
 - **Prompt injection:** nome e espécie vão ao modelo num campo marcado como dado do usuário; a saída com link, HTML ou código é rejeitada; e, mesmo manipulado, o modelo não decide nada.
 - **Prompts versionados** (`PROMPT_VERSION`), com a versão registrada em cada análise para comparar versões pelo histórico.
+- **Controle de custo do LLM em três camadas:** não chamar quando não há violação; teto de tokens por resposta (uma resposta cortada no teto não é repetida e cai no fallback); e **cache** de respostas para análises idênticas (mesma planta e limites, mesma leitura, mesmo modelo e versão de prompt). O cache usa a própria tabela de análises, só reaproveita respostas completas do LLM e revalida a resposta com as regras atuais antes de usar. Tokens, latência e tentativas de cada análise ficam registrados.
 - **Timeout por chamada e prazo total.** A nova tentativa só acontece em erro temporário (timeout, 429, 5xx); um erro 4xx, como chave inválida, não é repetido.
 
 **API e banco**
@@ -176,6 +179,7 @@ Toda análise é salva com o status do processamento, a origem das recomendaçõ
 - **Sem limite de requisições.** O risco principal é de custo: chamadas repetidas a `POST /analyses` geram chamadas pagas ao LLM. Evolução: limite por rota na aplicação (`@nestjs/throttler`) nessa rota e, em produção, um limite por IP também no proxy (depende do produto final).
 - **Sem testes automatizados contra o Gemini real** (lentos, pagos e não determinísticos); o comportamento real foi verificado manualmente.
 - **Frontend sem testes automatizados**, e os tipos da API são escritos à mão. Evolução: gerar os tipos a partir do OpenAPI.
+- **O cache só acerta leituras idênticas.** Ajuda em repetições e dados digitados à mão; com sensores (32,4 °C × 32,7 °C), quase não acertaria. Seria preciso arredondar a leitura na chave, o que é uma decisão de produto.
 - **Regras de conflito limitadas** a três combinações comuns, por escolha.
 
 ## Modelo de dados
@@ -226,6 +230,7 @@ erDiagram
     int llm_output_tokens
     int llm_attempts
     varchar llm_error
+    int cached_from_analysis_id "cache"
     datetime created_at
   }
 

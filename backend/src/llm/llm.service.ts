@@ -16,6 +16,12 @@ export interface LlmTrace {
   error: string | null;
 }
 
+export interface LlmIdentity {
+  provider: string;
+  model: string;
+  promptVersion: string;
+}
+
 export type LlmResult =
   { ok: true; output: LlmOutput; trace: LlmTrace } | { ok: false; error: string; trace: LlmTrace };
 
@@ -62,6 +68,14 @@ export class LlmService {
     @Inject(ENV) private readonly env: Env,
   ) {
     this.prompt = getPrompt(env.PROMPT_VERSION);
+  }
+
+  get identity(): LlmIdentity {
+    return {
+      provider: this.provider.name,
+      model: this.provider.model,
+      promptVersion: this.prompt.version,
+    };
   }
 
   async generateRecommendations(context: RecommendationContext): Promise<LlmResult> {

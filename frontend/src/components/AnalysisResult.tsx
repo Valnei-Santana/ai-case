@@ -101,6 +101,12 @@ function TechnicalDetails({ analysis }: { analysis: Analysis }) {
     ['Processamento', PROCESSING_LABEL[processing.status]],
     ['Origem das recomendações', SOURCE_LABEL[processing.source]],
     [
+      'Resposta da IA',
+      processing.cachedFrom !== null
+        ? 'Reaproveitada de uma análise idêntica (sem nova chamada)'
+        : null,
+    ],
+    [
       'Modelo',
       processing.provider
         ? `${processing.provider}${processing.model ? ` (${processing.model})` : ''}`

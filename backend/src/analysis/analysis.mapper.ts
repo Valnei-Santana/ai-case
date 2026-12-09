@@ -58,6 +58,7 @@ export function toAnalysisData(
     llmOutputTokens: outcome.llm?.outputTokens ?? null,
     llmAttempts: outcome.llm?.attempts ?? null,
     llmError: outcome.llm?.error?.slice(0, 500) ?? null,
+    cachedFromId: outcome.cachedFromId,
     violations: {
       create: conditions.violations.map((violation) => ({
         parameter: violation.parameter,
@@ -150,6 +151,7 @@ export function toAnalysisResponse(analysis: AnalysisWithDetails): AnalysisRespo
       outputTokens: analysis.llmOutputTokens,
       attempts: analysis.llmAttempts,
       error: analysis.llmError,
+      cachedFrom: analysis.cachedFromId,
     },
     createdAt: analysis.createdAt.toISOString(),
   };

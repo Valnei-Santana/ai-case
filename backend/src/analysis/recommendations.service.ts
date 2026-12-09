@@ -11,6 +11,7 @@ import type {
   PlantLimits,
   RecommendationDraft,
 } from './domain/types';
+import { RecommendationCache } from './recommendation-cache';
 
 export interface RecommendationInput {
   plant: { name: string; species: string };
@@ -26,13 +27,17 @@ export interface RecommendationOutcome {
   accepted: RecommendationDraft[];
   discarded: DiscardedRecommendation[];
   llm: LlmTrace | null;
+  cachedFromId: number | null;
 }
 
 @Injectable()
 export class RecommendationsService {
   private readonly logger = new Logger(RecommendationsService.name);
 
-  constructor(private readonly llm: LlmService) {}
+  constructor(
+    private readonly llm: LlmService,
+    private readonly cache: RecommendationCache,
+  ) {}
 
   async recommend(input: RecommendationInput): Promise<RecommendationOutcome> {
     const { violations } = input.conditions;
@@ -45,8 +50,12 @@ export class RecommendationsService {
         accepted: [],
         discarded: [],
         llm: null,
+        cachedFromId: null,
       };
     }
+
+    const cached = await this.fromCache(input);
+    if (cached) return cached;
 
     const result = await this.llm.generateRecommendations({
       plant: input.plant,
@@ -78,6 +87,29 @@ export class RecommendationsService {
       accepted: attachCautions([...review.accepted, ...complement], violations),
       discarded: review.discarded,
       llm: result.trace,
+      cachedFromId: null,
+    };
+  }
+
+  // As regras podem ter mudado desde a análise original, então a resposta reaproveitada passa
+  // pela mesma validação; se algo for descartado ou faltar, o LLM é chamado normalmente.
+  private async fromCache(input: RecommendationInput): Promise<RecommendationOutcome | null> {
+    const identity = this.llm.identity;
+    const cached = await this.cache.find({ ...input, llm: identity });
+    if (!cached) return null;
+
+    const { violations } = input.conditions;
+    const review = reviewRecommendations(violations, cached.recommendations);
+    if (review.discarded.length > 0 || review.uncovered.length > 0) return null;
+
+    return {
+      processingStatus: 'COMPLETED',
+      source: 'LLM',
+      diagnosis: cached.diagnosis,
+      accepted: attachCautions(review.accepted, violations),
+      discarded: [],
+      llm: { ...identity, latencyMs: 0, inputTokens: 0, outputTokens: 0, attempts: 0, error: null },
+      cachedFromId: cached.analysisId,
     };
   }
 
@@ -94,6 +126,7 @@ export class RecommendationsService {
       accepted: attachCautions(buildRuleRecommendations(violations), violations),
       discarded,
       llm: trace,
+      cachedFromId: null,
     };
   }
 }

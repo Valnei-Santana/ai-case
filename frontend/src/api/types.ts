@@ -98,6 +98,7 @@ export interface Analysis {
     outputTokens: number | null;
     attempts: number | null;
     error: string | null;
+    cachedFrom: number | null;
   };
   createdAt: string;
 }

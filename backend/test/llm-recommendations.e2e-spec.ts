@@ -200,3 +200,78 @@ describe('Recomendações com LLM (e2e)', () => {
     ).toBeNull();
   });
 });
+
+describe('Cache de respostas do LLM (e2e)', () => {
+  let app: INestApplication;
+  let server: App;
+  let llm: StubLlm;
+
+  beforeEach(async () => {
+    llm = new StubLlm((req) => fake.generate(req));
+    ({ app } = await createTestApp({ llm, env: { LLM_CACHE_TTL_HOURS: '168' } }));
+    server = app.getHttpServer();
+    await request(server).post('/api/plants').send(samambaia).expect(201);
+  });
+
+  afterEach(async () => {
+    await app.close();
+  });
+
+  function analyze(environment: object) {
+    return request(server).post('/api/analyses').send({ plantId: 1, environment }).expect(201);
+  }
+
+  it('reaproveita a resposta de uma análise idêntica sem chamar o LLM de novo', async () => {
+    const first = await analyze(exampleReading);
+    const second = await analyze(exampleReading);
+
+    expect(llm.calls).toBe(1);
+    expect(second.body.processing).toMatchObject({
+      status: 'COMPLETED',
+      source: 'LLM',
+      cachedFrom: first.body.id,
+      inputTokens: 0,
+      outputTokens: 0,
+      attempts: 0,
+    });
+    expect(second.body.recommendations).toEqual(first.body.recommendations);
+    expect(second.body.diagnosis).toBe(first.body.diagnosis);
+  });
+
+  it('chama o LLM quando a leitura muda', async () => {
+    await analyze(exampleReading);
+    const other = await analyze({ ...exampleReading, temperature: 33 });
+
+    expect(llm.calls).toBe(2);
+    expect(other.body.processing.cachedFrom).toBeNull();
+  });
+
+  it('não reaproveita uma análise que caiu no fallback', async () => {
+    llm.respondWith(async () => {
+      throw new LlmError('Gemini respondeu HTTP 503', 'UNAVAILABLE', true);
+    });
+    await analyze(exampleReading);
+    llm.respondWith((req) => fake.generate(req));
+
+    const response = await analyze(exampleReading);
+
+    expect(response.body.processing.cachedFrom).toBeNull();
+    expect(response.body.processing.source).toBe('LLM');
+  });
+
+  it('chama o LLM quando a planta é editada', async () => {
+    await analyze(exampleReading);
+    await request(server)
+      .put('/api/plants/1')
+      .send({
+        ...samambaia,
+        parameters: { ...samambaia.parameters, temperature: { min: 18, max: 30 } },
+      })
+      .expect(200);
+
+    const response = await analyze(exampleReading);
+
+    expect(llm.calls).toBe(2);
+    expect(response.body.processing.cachedFrom).toBeNull();
+  });
+});
