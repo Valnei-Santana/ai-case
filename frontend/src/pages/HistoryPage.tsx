@@ -14,7 +14,6 @@ import {
   SOURCE_LABEL,
   formatDateTime,
   formatNumber,
-  plantCode,
 } from '../lib/format';
 import '../styles/analysis.css';
 import '../styles/history.css';
@@ -181,7 +180,8 @@ export function HistoryPage() {
             <aside className="history-detail" aria-labelledby="history-detail-title">
               <div className="panel history-detail__head">
                 <p className="mono muted">
-                  {formatDateTime(selected.createdAt)} · {plantCode(selected.plant.id)}
+                  {formatDateTime(selected.createdAt)}
+                  {selected.plant.id === null && ' · planta excluída'}
                 </p>
                 <h2 id="history-detail-title" className="panel__title">
                   {selected.plant.name}

@@ -13,7 +13,6 @@ import {
   LUMINOSITY_LABEL,
   LUMINOSITY_OPTIONS,
   formatNumber,
-  plantCode,
   plantHealth,
 } from '../lib/format';
 import { type Errors, HUMIDITY_LIMITS, TEMPERATURE_LIMITS, checkNumber } from '../lib/validation';
@@ -109,7 +108,7 @@ export function AnalysisPage() {
               {plants.isLoading && <option value="">Carregando plantas…</option>}
               {plantList.map((plant) => (
                 <option key={plant.id} value={plant.id}>
-                  {plantCode(plant.id)} · {plant.name}
+                  {plant.name} ({plant.species})
                 </option>
               ))}
             </select>
@@ -178,7 +177,7 @@ export function AnalysisPage() {
           {shownPlant && (
             <div className="specimen__id mono">
               <span className="specimen__name">
-                {plantCode(shownPlant.id)} · {shownPlant.name}
+                {shownPlant.name}
               </span>
               <em>{shownPlant.species}</em>
             </div>

@@ -2,6 +2,7 @@ import type { Analysis, Luminosity, Range, Violation } from '../api/types';
 import {
   DIRECTION_SYMBOL,
   PARAMETER_LABEL,
+  PROCESSING_LABEL,
   SEVERITY_LABEL,
   SOURCE_LABEL,
   formatNumber,
@@ -79,37 +80,85 @@ function ViolationItem({ violation }: { violation: Violation }) {
 }
 
 function ProcessingNotice({ analysis }: { analysis: Analysis }) {
-  const { status, source, error } = analysis.processing;
+  const { status, source } = analysis.processing;
 
   if (status === 'NOT_REQUIRED') {
     return (
       <Notice tone="success">
-        Todas as condições estão dentro dos limites da planta. Nenhuma ação necessária.
+        Tudo dentro dos limites ideais da planta. Nenhum cuidado extra é necessário agora.
       </Notice>
     );
   }
   if (status === 'FALLBACK') {
-    const origin =
-      source === 'SIMILAR_CASE'
-        ? 'reaproveitada de um caso similar já validado'
-        : 'gerada pelas regras do sistema';
     return (
-      <Notice tone="warning">
-        A IA não trouxe uma resposta válida, então a prescrição abaixo foi {origin}. O
-        diagnóstico continua válido.
-        {error && <span className="notice__detail mono">Motivo: {error}</span>}
-      </Notice>
-    );
-  }
-  if (status === 'PARTIAL') {
-    return (
-      <Notice tone="info">
-        Parte das sugestões da IA foi descartada pela validação ou completada pelas regras do
-        sistema.
-      </Notice>
+      <p className="prescription__note">
+        {source === 'SIMILAR_CASE'
+          ? 'Recomendações baseadas em um caso parecido já analisado.'
+          : 'Recomendações padrão para cada problema encontrado.'}
+      </p>
     );
   }
   return null;
+}
+
+function TechnicalDetails({ analysis }: { analysis: Analysis }) {
+  const { processing, discardedRecommendations } = analysis;
+  if (processing.status === 'NOT_REQUIRED') return null;
+
+  const rows = [
+    ['Processamento', PROCESSING_LABEL[processing.status]],
+    ['Origem das recomendações', SOURCE_LABEL[processing.source]],
+    [
+      'Modelo',
+      processing.provider
+        ? `${processing.provider}${processing.model ? ` (${processing.model})` : ''}`
+        : null,
+    ],
+    ['Versão do prompt', processing.promptVersion],
+    [
+      'Tempo de resposta',
+      processing.latencyMs !== null ? `${formatNumber(processing.latencyMs / 1000)} s` : null,
+    ],
+    [
+      'Tokens (entrada / saída)',
+      processing.inputTokens !== null
+        ? `${processing.inputTokens} / ${processing.outputTokens ?? 0}`
+        : null,
+    ],
+    ['Falha da IA', processing.error],
+  ].filter((row): row is [string, string] => Boolean(row[1]));
+
+  return (
+    <details className="tech-details">
+      <summary className="mono">Detalhes técnicos</summary>
+      <dl className="tech-details__list mono">
+        {rows.map(([label, value]) => (
+          <div key={label}>
+            <dt>{label}</dt>
+            <dd>{value}</dd>
+          </div>
+        ))}
+      </dl>
+      {discardedRecommendations.length > 0 && (
+        <div className="tech-details__discarded">
+          <p className="tech-details__subtitle mono">Sugestões da IA descartadas pela validação</p>
+          {discardedRecommendations.map((discarded, index) => (
+            <div key={`discarded-${index}`} className="rx-item rx-item--discarded">
+              <span className="rx-item__number mono" aria-hidden="true">
+                ✕
+              </span>
+              <div className="rx-item__body">
+                <p className="rx-item__action">
+                  <s>{discarded.action}</s>
+                </p>
+                <p className="rx-item__reason mono">{discarded.discardReason}</p>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </details>
+  );
 }
 
 interface AnalysisResultProps {
@@ -118,25 +167,15 @@ interface AnalysisResultProps {
 }
 
 export function AnalysisResult({ analysis, stacked = false }: AnalysisResultProps) {
-  const { processing } = analysis;
-  const meta = [
-    `origem: ${SOURCE_LABEL[processing.source]}`,
-    processing.provider && `${processing.provider}${processing.model ? ` (${processing.model})` : ''}`,
-    processing.promptVersion && `prompt ${processing.promptVersion}`,
-    processing.latencyMs !== null && `${formatNumber(processing.latencyMs / 1000)} s`,
-  ]
-    .filter(Boolean)
-    .join(' · ');
-
   return (
     <div className={stacked ? 'analysis-result analysis-result--stacked' : 'analysis-result'}>
       <section className="panel diagnosis" aria-labelledby={`diagnosis-${analysis.id}`}>
         <h2 id={`diagnosis-${analysis.id}`} className="panel__title">
           Diagnóstico
         </h2>
-        <p className="panel__hint mono">Regras do backend · não depende da IA</p>
+        <p className="panel__hint">Leitura comparada com os limites ideais da planta.</p>
         {analysis.violations.length === 0 ? (
-          <p className="muted">Nenhuma violação encontrada.</p>
+          <p className="muted">Nenhum problema encontrado.</p>
         ) : (
           <ul className="violation-list">
             {analysis.violations.map((violation) => (
@@ -147,20 +186,17 @@ export function AnalysisResult({ analysis, stacked = false }: AnalysisResultProp
       </section>
 
       <section className="panel prescription" aria-labelledby={`prescription-${analysis.id}`}>
-        <div className="prescription__head">
-          <h2 id={`prescription-${analysis.id}`} className="panel__title">
-            <span aria-hidden="true" className="rx">
-              ℞
-            </span>
-            Prescrição de cuidados
-          </h2>
-          {processing.status !== 'NOT_REQUIRED' && <span className="panel__hint mono">{meta}</span>}
-        </div>
+        <h2 id={`prescription-${analysis.id}`} className="panel__title">
+          <span aria-hidden="true" className="rx">
+            ℞
+          </span>
+          Prescrição de cuidados
+        </h2>
 
-        <ProcessingNotice analysis={analysis} />
         {analysis.diagnosis && analysis.violations.length > 0 && (
           <p className="prescription__diagnosis">{analysis.diagnosis}</p>
         )}
+        <ProcessingNotice analysis={analysis} />
 
         {analysis.recommendations.length > 0 && (
           <ol className="rx-list">
@@ -189,22 +225,7 @@ export function AnalysisResult({ analysis, stacked = false }: AnalysisResultProp
           </ol>
         )}
 
-        {analysis.discardedRecommendations.map((discarded, index) => (
-          <div key={`discarded-${index}`} className="rx-item rx-item--discarded">
-            <span className="rx-item__number mono" aria-hidden="true">
-              ✕
-            </span>
-            <div className="rx-item__body">
-              <p className="rx-item__tags mono severity severity--high">
-                Sugestão da IA descartada pela validação
-              </p>
-              <p className="rx-item__action">
-                <s>{discarded.action}</s>
-              </p>
-              <p className="rx-item__reason mono">{discarded.discardReason}</p>
-            </div>
-          </div>
-        ))}
+        <TechnicalDetails analysis={analysis} />
       </section>
     </div>
   );

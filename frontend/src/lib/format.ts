@@ -62,10 +62,6 @@ export function formatDateTime(iso: string): string {
   });
 }
 
-export function plantCode(id: number | null): string {
-  return id ? `PLANT-${String(id).padStart(3, '0')}` : 'Planta excluída';
-}
-
 export type PlantHealth = 'ok' | 'attention' | 'critical';
 
 export function plantHealth(analysis: Pick<Analysis, 'violations'> | undefined): PlantHealth {

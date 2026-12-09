@@ -5,7 +5,6 @@ import {
   LUMINOSITY_LABEL,
   formatDateTime,
   formatNumber,
-  plantCode,
   plantHealth,
 } from '../lib/format';
 import { PlantViewer } from './PlantViewer';
@@ -33,7 +32,7 @@ export function PlantCard({ plant, onEdit, onDelete, deleting }: PlantCardProps)
   const last = latest.data?.items[0];
   const { temperature, humidity, luminosity } = plant.parameters;
 
-  let status = <span className="muted">Sem leituras</span>;
+  let status = <span className="muted">—</span>;
   if (last) {
     status =
       last.status === 'OK' ? (
@@ -46,10 +45,7 @@ export function PlantCard({ plant, onEdit, onDelete, deleting }: PlantCardProps)
   return (
     <article className="plant-card">
       <header className="plant-card__bar mono">
-        <span>
-          {plantCode(plant.id)}
-          {last && ` · ${formatDateTime(last.createdAt)}`}
-        </span>
+        <span>{last ? `Última leitura ${formatDateTime(last.createdAt)}` : 'Nenhuma leitura'}</span>
         <span className="plant-card__status">{status}</span>
       </header>
 
