@@ -1,23 +1,17 @@
 import { PrismaClient } from '@prisma/client';
 import { SEED_PLANTS } from './seed-data';
 
+// Dados iniciais: só entram com o banco vazio, para não recriar plantas que o usuário excluiu ou renomeou.
 async function main(): Promise<void> {
   const prisma = new PrismaClient();
   try {
-    let created = 0;
-    // Identifica a planta por nome e espécie: não depende dos ids e não sobrescreve edições.
-    for (const plant of SEED_PLANTS) {
-      const existing = await prisma.plant.findFirst({
-        where: { name: plant.name, species: plant.species },
-      });
-      if (!existing) {
-        await prisma.plant.create({ data: plant });
-        created++;
-      }
+    const existing = await prisma.plant.count();
+    if (existing > 0) {
+      console.log(`[seed] O banco já tem ${existing} planta(s); nenhuma planta de exemplo foi criada.`);
+      return;
     }
-    console.log(
-      `[seed] ${created} planta(s) de exemplo criada(s); ${SEED_PLANTS.length - created} já existia(m).`,
-    );
+    await prisma.plant.createMany({ data: SEED_PLANTS });
+    console.log(`[seed] ${SEED_PLANTS.length} plantas de exemplo criadas.`);
   } finally {
     await prisma.$disconnect();
   }

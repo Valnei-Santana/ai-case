@@ -195,7 +195,7 @@ As variáveis são validadas na inicialização: uma configuração inválida (e
 
 ## Banco de dados
 
-MySQL 8 com **Prisma** (schema em [`backend/prisma/schema.prisma`](backend/prisma/schema.prisma)). As tabelas são criadas por migrations versionadas, e o seed carrega 4 plantas de exemplo (a Samambaia com os parâmetros do enunciado), cobrindo os três níveis de luminosidade.
+MySQL 8 com **Prisma** (schema em [`backend/prisma/schema.prisma`](backend/prisma/schema.prisma)). As tabelas são criadas por migrations versionadas, e o seed carrega 4 plantas de exemplo (a Samambaia com os parâmetros do enunciado), cobrindo os três níveis de luminosidade. O seed só roda com o banco vazio: plantas de exemplo editadas ou excluídas não são recriadas.
 
 ### Diagrama
 
@@ -424,7 +424,7 @@ docker compose up --build
 Ordem de subida, cada serviço esperando o anterior ficar saudável:
 
 1. `db`: MySQL 8, com os dados num volume persistente.
-2. `api`: aplica as migrations, roda o seed e sobe a API.
+2. `api`: aplica as migrations, roda o seed (apenas na primeira vez, com o banco vazio) e sobe a API.
 3. `web`: Nginx servindo o frontend e fazendo o proxy de `/api` para a API.
 
 - Frontend: http://localhost:8080
