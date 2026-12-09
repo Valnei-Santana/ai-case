@@ -29,9 +29,11 @@ Pré-requisitos: Docker Desktop. Para rodar sem Docker, Node.js 22.9+ (há um `.
 ### Com Docker (recomendado)
 
 ```bash
-cp .env.example .env          # PowerShell: Copy-Item .env.example .env
+cp .env.example .env          # Prompt de Comando (cmd) do Windows: copy .env.example .env
 docker compose up --build
 ```
+
+O `.env` é opcional com Docker: sem ele, o sistema sobe com os valores padrão.
 
 O Compose sobe o MySQL, aplica as migrations, carrega 4 plantas de exemplo (só com o banco vazio) e sobe a API e o frontend:
 
