@@ -181,3 +181,302 @@ button {
   max-width: 680px;
   color: var(--color-text-muted);
 }
+
+/* ---- Componentes compartilhados ----------------------------------------- */
+
+.mono {
+  font-family: var(--font-mono);
+}
+
+.muted {
+  color: var(--color-text-muted);
+}
+
+.app-main {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.panel {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-panel);
+  padding: 20px;
+}
+
+.panel__title {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.3px;
+}
+
+.panel__hint {
+  margin: 4px 0 0;
+  color: var(--color-text-muted);
+  font-size: 12px;
+}
+
+.empty-state {
+  margin: 0;
+  color: var(--color-text-muted);
+  text-align: center;
+  padding: 40px 20px;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.form__row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.form__hint {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.form__actions {
+  display: flex;
+  gap: 10px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.field__label {
+  color: var(--color-text-muted);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+
+.field__error {
+  margin: 0;
+  color: var(--color-danger);
+  font-size: 13px;
+}
+
+.input {
+  min-height: 44px;
+  width: 100%;
+  padding: 0 12px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius);
+  background: var(--color-bg);
+  color: var(--color-text);
+}
+
+.input[type='number'] {
+  font-family: var(--font-mono);
+}
+
+.input--invalid {
+  border: 1.5px solid var(--color-danger);
+}
+
+.input:disabled {
+  opacity: 0.6;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--color-text);
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.btn:hover {
+  border-color: var(--color-text-muted);
+  color: var(--color-text);
+}
+
+.btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.btn--primary {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+  color: var(--color-bg);
+}
+
+.btn--primary:hover {
+  border-color: #cdf593;
+  background: #cdf593;
+  color: var(--color-bg);
+}
+
+.btn--large {
+  min-height: 48px;
+  font-size: 16px;
+}
+
+.btn--icon {
+  width: 44px;
+  padding: 0;
+}
+
+.btn--danger {
+  color: var(--color-danger);
+}
+
+.notice {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px 14px;
+  border: 1px solid;
+  border-radius: 3px;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.notice--info {
+  border-color: var(--color-info);
+  color: var(--color-info);
+}
+
+.notice--warning {
+  border-color: var(--color-warning);
+  color: var(--color-warning);
+}
+
+.notice--error {
+  border-color: var(--color-danger);
+  color: var(--color-danger);
+}
+
+.notice--success {
+  border-color: var(--color-accent);
+  color: var(--color-accent);
+}
+
+.notice a {
+  color: inherit;
+}
+
+.notice__detail {
+  font-size: 12px;
+  opacity: 0.85;
+}
+
+.severity {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+
+.severity--high {
+  color: var(--color-danger);
+}
+
+.severity--medium {
+  color: var(--color-warning);
+}
+
+.severity--low {
+  color: var(--color-info);
+}
+
+/* Régua de faixa: trilho, faixa ideal e marcador da leitura */
+.gauge {
+  position: relative;
+  height: 8px;
+  border-radius: 1px;
+  background: var(--color-surface-2);
+}
+
+.gauge__band {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: #33513b;
+}
+
+.gauge__marker {
+  position: absolute;
+  top: -5px;
+  width: 3px;
+  height: 18px;
+  margin-left: -1px;
+  border-radius: 1px;
+}
+
+.gauge__marker--ok {
+  background: var(--color-accent);
+}
+
+.gauge__marker--low {
+  background: var(--color-info);
+}
+
+.gauge__marker--medium {
+  background: var(--color-warning);
+}
+
+.gauge__marker--high {
+  background: var(--color-danger);
+}
+
+.lux-scale {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  text-align: center;
+}
+
+.lux-scale__cell {
+  padding: 7px 0;
+  border: 1px solid transparent;
+  border-radius: 2px;
+  background: var(--color-surface-2);
+  color: var(--color-text-muted);
+}
+
+.lux-scale__cell--ideal {
+  border: 1px dashed var(--color-accent);
+  background: #33513b;
+  color: var(--color-text);
+}
+
+.lux-scale__cell--actual {
+  background: #3a2e14;
+  color: var(--color-warning);
+}
+
+.plant-viewer {
+  display: block;
+  width: 100%;
+  height: 100%;
+}

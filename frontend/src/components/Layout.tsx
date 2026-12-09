@@ -2,8 +2,8 @@ import { NavLink, Outlet } from 'react-router-dom';
 import { ApiStatus } from './ApiStatus';
 
 const NAV_ITEMS = [
-  { to: '/', label: '01 Plantas', end: true },
-  { to: '/analise', label: '02 Análise', end: false },
+  { to: '/', label: '01 Análise', end: true },
+  { to: '/plantas', label: '02 Plantas', end: false },
   { to: '/historico', label: '03 Histórico', end: false },
 ];
 

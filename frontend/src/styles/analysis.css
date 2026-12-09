@@ -1,0 +1,248 @@
+.analysis-top {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px;
+  align-items: stretch;
+}
+
+.analysis-top > .form {
+  flex: 1 1 300px;
+  max-width: 380px;
+}
+
+.analysis-top > .form .btn--primary {
+  margin-top: auto;
+}
+
+.specimen {
+  position: relative;
+  flex: 999 1 520px;
+  min-width: 0;
+  min-height: 420px;
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-panel);
+  background-color: #101813;
+  background-image:
+    linear-gradient(#1a241e 1px, transparent 1px),
+    linear-gradient(90deg, #1a241e 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+.specimen .plant-viewer {
+  position: absolute;
+  inset: 0;
+}
+
+.specimen__id {
+  position: absolute;
+  top: 16px;
+  left: 18px;
+  display: flex;
+  flex-direction: column;
+  color: var(--color-text-muted);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.specimen__name {
+  color: var(--color-text);
+}
+
+.specimen__status {
+  position: absolute;
+  top: 16px;
+  right: 18px;
+  margin: 0;
+  padding: 6px 10px;
+  border: 1px solid;
+  border-radius: 3px;
+  font-size: 12px;
+  letter-spacing: 1px;
+}
+
+.specimen__status--ok {
+  color: var(--color-accent);
+}
+
+.specimen__status--attention {
+  color: var(--color-warning);
+}
+
+.specimen__readouts {
+  position: absolute;
+  left: 18px;
+  right: 18px;
+  bottom: 16px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 28px;
+  margin: 0;
+}
+
+.readout dt {
+  color: var(--color-text-muted);
+  font-size: 11px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+
+.readout dd {
+  margin: 0;
+}
+
+.readout__value {
+  font-size: 26px;
+  letter-spacing: 0;
+}
+
+.analysis-result {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px;
+  align-items: flex-start;
+}
+
+.analysis-result > .diagnosis {
+  flex: 1 1 340px;
+  max-width: 420px;
+}
+
+.analysis-result > .prescription {
+  flex: 999 1 520px;
+  min-width: 0;
+}
+
+.analysis-result--stacked {
+  flex-direction: column;
+  flex-wrap: nowrap;
+  align-items: stretch;
+}
+
+.analysis-result--stacked > .diagnosis,
+.analysis-result--stacked > .prescription {
+  flex: none;
+  max-width: none;
+}
+
+.violation-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin: 18px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.violation {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 14px;
+  border-top: 1px solid var(--color-border);
+}
+
+.violation__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  font-weight: 600;
+}
+
+.violation__detail {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--color-text-muted);
+  font-size: 12px;
+}
+
+.prescription {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.prescription__head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px 16px;
+}
+
+.prescription__diagnosis {
+  margin: 0;
+  font-size: 16px;
+}
+
+.rx {
+  color: var(--color-accent);
+  font-size: 30px;
+  line-height: 1;
+}
+
+.rx-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rx-item {
+  display: flex;
+  gap: 18px;
+  padding: 16px 0;
+  border-top: 1px solid var(--color-border);
+}
+
+.rx-item--discarded {
+  border-top-style: dashed;
+}
+
+.rx-item__number {
+  min-width: 36px;
+  color: var(--color-accent);
+  font-size: 26px;
+  line-height: 1;
+}
+
+.rx-item--discarded .rx-item__number {
+  color: var(--color-danger);
+}
+
+.rx-item__body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.rx-item__tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  margin: 0;
+  font-size: 12px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+
+.rx-item__action {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+.rx-item--discarded .rx-item__action {
+  color: var(--color-text-muted);
+}
+
+.rx-item__reason {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: 13px;
+  line-height: 1.5;
+}

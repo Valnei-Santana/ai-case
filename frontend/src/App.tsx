@@ -9,8 +9,8 @@ export function App() {
   return (
     <Routes>
       <Route element={<Layout />}>
-        <Route index element={<PlantsPage />} />
-        <Route path="analise" element={<AnalysisPage />} />
+        <Route index element={<AnalysisPage />} />
+        <Route path="plantas" element={<PlantsPage />} />
         <Route path="historico" element={<HistoryPage />} />
         <Route path="*" element={<NotFoundPage />} />
       </Route>

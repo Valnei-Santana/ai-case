@@ -6,7 +6,7 @@ export function NotFoundPage() {
     <>
       <PageHeader kicker="Erro 404" title="Página não encontrada." />
       <p>
-        <Link to="/">Voltar para as plantas</Link>
+        <Link to="/">Voltar para a análise</Link>
       </p>
     </>
   );
