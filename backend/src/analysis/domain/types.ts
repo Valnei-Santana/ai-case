@@ -1,0 +1,48 @@
+export type Luminosity = 'LOW' | 'INDIRECT' | 'DIRECT';
+export type Severity = 'LOW' | 'MEDIUM' | 'HIGH';
+export type NumericParameter = 'TEMPERATURE' | 'HUMIDITY';
+export type Parameter = NumericParameter | 'LUMINOSITY';
+export type ConditionStatus = 'OK' | 'ATTENTION';
+
+export interface Range {
+  min: number;
+  max: number;
+}
+
+export interface PlantLimits {
+  temperature: Range;
+  humidity: Range;
+  luminosity: Luminosity;
+}
+
+export interface EnvironmentReading {
+  temperature: number;
+  humidity: number;
+  luminosity: Luminosity;
+}
+
+export interface NumericViolation {
+  parameter: NumericParameter;
+  condition: 'ABOVE_MAX' | 'BELOW_MIN';
+  expected: Range;
+  actual: number;
+  /** Distância até o limite violado, em °C ou pontos percentuais. */
+  deviation: number;
+  severity: Severity;
+}
+
+export interface LuminosityViolation {
+  parameter: 'LUMINOSITY';
+  condition: 'MISMATCH';
+  expected: Luminosity;
+  actual: Luminosity;
+  severity: Severity;
+}
+
+export type Violation = NumericViolation | LuminosityViolation;
+
+export interface ConditionAnalysis {
+  status: ConditionStatus;
+  violations: Violation[];
+  problemSignature: string;
+}

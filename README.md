@@ -14,6 +14,8 @@ ai-case/
 │   ├── prisma/              Schema do banco e migrations (Prisma)
 │   ├── src/
 │   │   ├── plants/          Cadastro de plantas (CRUD)
+│   │   ├── analysis/
+│   │   │   └── domain/      Regras de análise: violações, severidade, assinatura
 │   │   ├── health/          Health check
 │   │   ├── database/        PrismaService e seed
 │   │   ├── common/          Filtro de erros, pipes de validação, OpenAPI
@@ -62,6 +64,48 @@ src/plants/
 Essa regra é **verificada pelo ESLint**: um arquivo dentro de qualquer `domain/` que importe `@nestjs/*`, `@prisma/*`, `zod` ou código de `database/`, `llm/` ou `common/` faz o lint falhar.
 
 **Validação com Zod.** A validação segue a abordagem de schemas descrita na documentação do NestJS (*Pipes → Object schema validation*); os tipos de entrada e saída (DTOs) são inferidos dos schemas. Ver também [API › Decisões](#decisões-1).
+
+## Regras de análise
+
+A análise das condições é feita **somente pelo backend, com regras determinísticas** (`backend/src/analysis/domain/`). O LLM nunca decide o que está errado: ele só redige as recomendações a partir das violações que o backend calculou.
+
+### Como uma leitura é avaliada
+
+Cada parâmetro da leitura é comparado com os limites da planta:
+
+| Parâmetro | Violação | Quando |
+|---|---|---|
+| Temperatura / umidade | `ABOVE_MAX` | valor **acima** do máximo |
+| Temperatura / umidade | `BELOW_MIN` | valor **abaixo** do mínimo |
+| Luminosidade | `MISMATCH` | nível diferente do ideal |
+
+- **Os limites são inclusivos:** para a faixa 18–28 °C, tanto 18 °C quanto 28 °C estão OK.
+- **O desvio** é a distância até o limite violado (32 °C com máximo de 28 °C → desvio de 4 °C), arredondado a 2 casas para evitar ruído de ponto flutuante.
+- **Status:** `OK` sem violações; `ATTENTION` com pelo menos uma.
+
+### Severidade
+
+| Parâmetro | LOW | MEDIUM | HIGH |
+|---|---|---|---|
+| Temperatura | desvio < 2 °C | 2 a < 4 °C | ≥ 4 °C |
+| Umidade | desvio < 10 p.p. | 10 a < 20 p.p. | ≥ 20 p.p. |
+| Luminosidade | — | um nível de diferença (ex.: indireta → direta) | extremos opostos (sombra ↔ sol direto) |
+
+**Por que limiares absolutos e não percentuais?** O exemplo do enunciado classifica a temperatura 4 °C acima como `HIGH` e a umidade 15 p.p. abaixo como `MEDIUM`. Qualquer critério percentual (desvio em relação à faixa ou ao limite) classificaria a umidade como mais grave, contrariando o exemplo. Limiares absolutos por parâmetro reproduzem o exemplo e refletem que a temperatura causa estresse mais rápido que a umidade. Os limiares ficam numa tabela única (`severity.ts`) e poderiam, numa evolução, variar por espécie.
+
+**Luminosidade não tem `LOW`:** qualquer luz errada é relevante; a severidade só distingue um nível de diferença (`MEDIUM`) de extremos opostos (`HIGH`).
+
+**Divergência do enunciado:** o exemplo de análise do enunciado não lista a luminosidade (planta pede luz indireta, leitura indica direta). Optei por tratá-la como violação, pois contraria o parâmetro cadastrado.
+
+### Assinatura do problema
+
+Cada análise gera uma chave determinística do problema, por exemplo:
+
+```
+TEMPERATURE:ABOVE_MAX:HIGH|HUMIDITY:BELOW_MIN:MEDIUM|LUMINOSITY:INDIRECT>DIRECT:MEDIUM
+```
+
+Ela não depende do valor exato lido (33 °C e 34 °C acima de 28 °C geram a mesma chave), só do tipo e da severidade de cada violação. É usada para encontrar **casos similares já validados** quando o LLM estiver indisponível. Na luminosidade, a chave registra a direção (`INDIRECT>DIRECT` é excesso de luz; `INDIRECT>LOW`, falta), porque as recomendações são opostas.
 
 ## Banco de dados
 
@@ -286,7 +330,7 @@ Para apagar também os dados do banco: `docker compose down -v`.
 
 ```bash
 cd backend
-npm test             # testes unitários (regras de validação)
+npm test             # testes unitários (regras de análise e de validação)
 npm run test:e2e     # testes de integração das rotas HTTP
 
 cd ../frontend
