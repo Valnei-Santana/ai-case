@@ -171,7 +171,7 @@ Toda análise é salva com o status do processamento, a origem das recomendaçõ
 - **A chamada ao LLM é síncrona:** no pior caso, a requisição espera o prazo total (20 s). Com volume, o ideal seria processar em fila e notificar o frontend.
 - **Sem autenticação nem limite de requisições.** Qualquer cliente pode cadastrar plantas e gerar chamadas pagas ao LLM.
 - **Limiares de severidade fixos**, iguais para todas as espécies.
-- **Leituras manuais**, com luminosidade em três categorias; não há integração com sensores.
+- **Sem limite de requisições.** O risco principal é de custo: chamadas repetidas a `POST /analyses` geram chamadas pagas ao LLM. Evolução: limite por rota na aplicação (`@nestjs/throttler`) nessa rota e, em produção, um limite por IP também no proxy (depende do produto final).
 - **Sem testes automatizados contra o Gemini real** (lentos, pagos e não determinísticos); o comportamento real foi verificado manualmente.
 - **Frontend sem testes automatizados**, e os tipos da API são escritos à mão. Evolução: gerar os tipos a partir do OpenAPI.
 - **Regras de conflito limitadas** a três combinações comuns, por escolha.
