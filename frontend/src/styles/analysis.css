@@ -125,51 +125,63 @@
   max-width: none;
 }
 
-.violation-list {
+.check-list {
   display: flex;
   flex-direction: column;
-  gap: 14px;
   margin: 18px 0 0;
   padding: 0;
   list-style: none;
 }
 
-.violation {
+.check {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding-top: 14px;
+  padding: 14px 0;
   border-top: 1px solid var(--color-border);
 }
 
-.violation__head {
+.check__head {
   display: flex;
   justify-content: space-between;
   align-items: baseline;
   gap: 8px;
+}
+
+.check__name {
   font-weight: 600;
 }
 
-.violation__detail {
-  display: flex;
-  justify-content: space-between;
-  gap: 8px;
+.check__values {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0;
+}
+
+.check__values dt {
   color: var(--color-text-muted);
-  font-size: 12px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+
+.check__values dd {
+  margin: 2px 0 0;
+  font-family: var(--font-mono);
+  font-size: 18px;
+}
+
+.check__note {
+  margin: 0;
+  font-size: 13px;
 }
 
 .prescription {
   display: flex;
   flex-direction: column;
   gap: 14px;
-}
-
-.prescription__head {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 8px 16px;
 }
 
 .prescription__diagnosis {

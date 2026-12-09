@@ -8,7 +8,6 @@ import {
   plantHealth,
 } from '../lib/format';
 import { PlantViewer } from './PlantViewer';
-import { RangeGauge } from './RangeGauge';
 
 interface PlantCardProps {
   plant: Plant;
@@ -59,63 +58,44 @@ export function PlantCard({ plant, onEdit, onDelete, deleting }: PlantCardProps)
           <p className="plant-card__species">{plant.species}</p>
         </div>
 
-        <div className="plant-card__metric">
-          <div className="plant-card__metric-row mono">
-            <span className="muted">Temp.</span>
-            <span>
-              {last && (
-                <span className={toneClass(last, 'TEMPERATURE')}>
-                  {formatNumber(last.environment.temperature)} °C
-                </span>
-              )}
-              <span className="muted">
-                {last ? ' · ' : ''}ideal {formatNumber(temperature.min)}–{formatNumber(temperature.max)} °C
-              </span>
-            </span>
-          </div>
-          <RangeGauge
-            scale={{ min: 0, max: 40 }}
-            ideal={temperature}
-            value={last?.environment.temperature}
-            severity={severityOf(last, 'TEMPERATURE')}
-          />
-        </div>
-
-        <div className="plant-card__metric">
-          <div className="plant-card__metric-row mono">
-            <span className="muted">Umidade</span>
-            <span>
-              {last && (
-                <span className={toneClass(last, 'HUMIDITY')}>
-                  {formatNumber(last.environment.humidity)}%
-                </span>
-              )}
-              <span className="muted">
-                {last ? ' · ' : ''}ideal {formatNumber(humidity.min)}–{formatNumber(humidity.max)}%
-              </span>
-            </span>
-          </div>
-          <RangeGauge
-            scale={{ min: 0, max: 100 }}
-            ideal={humidity}
-            value={last?.environment.humidity}
-            severity={severityOf(last, 'HUMIDITY')}
-          />
-        </div>
-
-        <div className="plant-card__metric-row mono">
-          <span className="muted">Luz</span>
-          <span>
-            {last && (
-              <span className={toneClass(last, 'LUMINOSITY')}>
-                {LUMINOSITY_LABEL[last.environment.luminosity]}
-              </span>
-            )}
-            <span className="muted">
-              {last ? ' · ' : ''}ideal {LUMINOSITY_LABEL[luminosity]}
-            </span>
-          </span>
-        </div>
+        <table className="plant-card__table">
+          <thead>
+            <tr>
+              <th scope="col">
+                <span className="sr-only">Parâmetro</span>
+              </th>
+              <th scope="col">Ideal</th>
+              <th scope="col">Última leitura</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row">Temperatura</th>
+              <td>
+                {formatNumber(temperature.min)} a {formatNumber(temperature.max)} °C
+              </td>
+              <td className={toneClass(last, 'TEMPERATURE')}>
+                {last ? `${formatNumber(last.environment.temperature)} °C` : '—'}
+              </td>
+            </tr>
+            <tr>
+              <th scope="row">Umidade</th>
+              <td>
+                {formatNumber(humidity.min)} a {formatNumber(humidity.max)}%
+              </td>
+              <td className={toneClass(last, 'HUMIDITY')}>
+                {last ? `${formatNumber(last.environment.humidity)}%` : '—'}
+              </td>
+            </tr>
+            <tr>
+              <th scope="row">Luz</th>
+              <td>{LUMINOSITY_LABEL[luminosity]}</td>
+              <td className={toneClass(last, 'LUMINOSITY')}>
+                {last ? LUMINOSITY_LABEL[last.environment.luminosity] : '—'}
+              </td>
+            </tr>
+          </tbody>
+        </table>
 
         <div className="plant-card__actions">
           <Link to={`/?plantId=${plant.id}`} className="btn btn--primary btn--grow">

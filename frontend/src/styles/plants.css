@@ -78,27 +78,35 @@
   font-style: italic;
 }
 
-.plant-card__metric {
-  display: flex;
-  flex-direction: column;
-  gap: 7px;
-}
-
-.plant-card__metric-row {
-  display: flex;
-  justify-content: space-between;
-  gap: 8px;
-  font-size: 12px;
-}
-
-.plant-card__metric-row > .muted:first-child {
-  letter-spacing: 1px;
-  text-transform: uppercase;
-}
-
 .plant-card__actions {
   display: flex;
   gap: 8px;
   padding-top: 4px;
 }
 
+.plant-card__table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: var(--font-mono);
+  font-size: 13px;
+}
+
+.plant-card__table th,
+.plant-card__table td {
+  padding: 6px 0;
+  border-top: 1px solid var(--color-border);
+  text-align: left;
+  font-weight: 400;
+}
+
+.plant-card__table thead th {
+  border-top: 0;
+  color: var(--color-text-muted);
+  font-size: 11px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+
+.plant-card__table tbody th {
+  color: var(--color-text-muted);
+}

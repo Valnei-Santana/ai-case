@@ -1,80 +1,78 @@
-import type { Analysis, Luminosity, Range, Violation } from '../api/types';
+import type { Analysis, Luminosity, Parameter, Violation } from '../api/types';
 import {
   DIRECTION_SYMBOL,
+  LUMINOSITY_OPTIONS,
   PARAMETER_LABEL,
   PROCESSING_LABEL,
   SEVERITY_LABEL,
   SOURCE_LABEL,
   formatNumber,
 } from '../lib/format';
-import { LuminosityScale } from './LuminosityScale';
 import { Notice } from './Notice';
-import { RangeGauge } from './RangeGauge';
 
-const SCALES: Record<'TEMPERATURE' | 'HUMIDITY', Range> = {
-  TEMPERATURE: { min: 0, max: 40 },
-  HUMIDITY: { min: 0, max: 100 },
-};
+const PARAMETERS: Parameter[] = ['TEMPERATURE', 'HUMIDITY', 'LUMINOSITY'];
+const LUMINOSITY_LEVEL: Record<Luminosity, number> = { LOW: 0, INDIRECT: 1, DIRECT: 2 };
 
-const CONDITION_TITLE: Record<Violation['condition'], string> = {
-  ABOVE_MAX: 'acima do máximo',
-  BELOW_MIN: 'abaixo do mínimo',
-  MISMATCH: 'inadequada',
-};
+function luminosityName(value: Luminosity): string {
+  return LUMINOSITY_OPTIONS.find((option) => option.value === value)?.label ?? value;
+}
 
-function ViolationItem({ violation }: { violation: Violation }) {
-  const title = `${PARAMETER_LABEL[violation.parameter]} ${CONDITION_TITLE[violation.condition]}`;
-  const severity = (
-    <span className={`severity severity--${violation.severity.toLowerCase()}`}>
-      {SEVERITY_LABEL[violation.severity]}
-    </span>
-  );
-
+function differenceText(violation: Violation): string {
   if (violation.parameter === 'LUMINOSITY') {
-    return (
-      <li className="violation">
-        <div className="violation__head">
-          <span>{title}</span>
-          {severity}
-        </div>
-        <LuminosityScale
-          ideal={violation.expected as Luminosity}
-          actual={violation.actual as Luminosity}
-        />
-      </li>
-    );
+    const more =
+      LUMINOSITY_LEVEL[violation.actual as Luminosity] >
+      LUMINOSITY_LEVEL[violation.expected as Luminosity];
+    return more ? 'Mais luz do que a planta precisa' : 'Menos luz do que a planta precisa';
+  }
+  const amount =
+    violation.parameter === 'TEMPERATURE'
+      ? `${formatNumber(violation.deviation ?? 0)} °C`
+      : `${formatNumber(violation.deviation ?? 0)} pontos`;
+  return violation.condition === 'ABOVE_MAX'
+    ? `${amount} acima do máximo`
+    : `${amount} abaixo do mínimo`;
+}
+
+function ParameterCheck({ parameter, analysis }: { parameter: Parameter; analysis: Analysis }) {
+  const violation = analysis.violations.find((item) => item.parameter === parameter);
+  const { expected, environment } = analysis;
+
+  let ideal: string;
+  let read: string;
+  if (parameter === 'TEMPERATURE') {
+    ideal = `${formatNumber(expected.temperature.min)} a ${formatNumber(expected.temperature.max)} °C`;
+    read = `${formatNumber(environment.temperature)} °C`;
+  } else if (parameter === 'HUMIDITY') {
+    ideal = `${formatNumber(expected.humidity.min)} a ${formatNumber(expected.humidity.max)}%`;
+    read = `${formatNumber(environment.humidity)}%`;
+  } else {
+    ideal = luminosityName(expected.luminosity);
+    read = luminosityName(environment.luminosity);
   }
 
-  const unit = violation.parameter === 'TEMPERATURE' ? ' °C' : '%';
-  const deltaUnit = violation.parameter === 'TEMPERATURE' ? ' °C' : ' p.p.';
-  const expected = violation.expected as Range;
-  const actual = violation.actual as number;
-  const sign = violation.condition === 'ABOVE_MAX' ? '+' : '−';
+  const tone = violation ? `severity--${violation.severity.toLowerCase()}` : 'tone-ok';
 
   return (
-    <li className="violation">
-      <div className="violation__head">
-        <span>{title}</span>
-        {severity}
-      </div>
-      <RangeGauge
-        scale={SCALES[violation.parameter]}
-        ideal={expected}
-        value={actual}
-        severity={violation.severity}
-      />
-      <div className="violation__detail mono">
-        <span>
-          lido {formatNumber(actual)}
-          {unit} · ideal {formatNumber(expected.min)}–{formatNumber(expected.max)}
-          {unit}
-        </span>
-        <span className={`severity severity--${violation.severity.toLowerCase()}`}>
-          {sign}
-          {formatNumber(violation.deviation ?? 0)}
-          {deltaUnit}
+    <li className="check">
+      <div className="check__head">
+        <span className="check__name">{PARAMETER_LABEL[parameter]}</span>
+        <span className={`severity ${tone}`}>
+          {violation ? SEVERITY_LABEL[violation.severity] : '✓ OK'}
         </span>
       </div>
+      <dl className="check__values">
+        <div>
+          <dt>Ideal</dt>
+          <dd>{ideal}</dd>
+        </div>
+        <div>
+          <dt>Lido</dt>
+          <dd className={tone}>{read}</dd>
+        </div>
+      </dl>
+      <p className={violation ? `check__note ${tone}` : 'check__note muted'}>
+        {violation ? differenceText(violation) : 'Dentro do ideal'}
+      </p>
     </li>
   );
 }
@@ -169,15 +167,11 @@ export function AnalysisResult({ analysis, stacked = false }: AnalysisResultProp
           Diagnóstico
         </h2>
         <p className="panel__hint">Leitura comparada com os limites ideais da planta.</p>
-        {analysis.violations.length === 0 ? (
-          <p className="muted">Nenhum problema encontrado.</p>
-        ) : (
-          <ul className="violation-list">
-            {analysis.violations.map((violation) => (
-              <ViolationItem key={violation.parameter} violation={violation} />
-            ))}
-          </ul>
-        )}
+        <ul className="check-list">
+          {PARAMETERS.map((parameter) => (
+            <ParameterCheck key={parameter} parameter={parameter} analysis={analysis} />
+          ))}
+        </ul>
       </section>
 
       <section className="panel prescription" aria-labelledby={`prescription-${analysis.id}`}>
