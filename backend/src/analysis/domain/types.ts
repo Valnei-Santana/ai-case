@@ -45,7 +45,6 @@ export type Violation = NumericViolation | LuminosityViolation;
 export interface ConditionAnalysis {
   status: ConditionStatus;
   violations: Violation[];
-  problemSignature: string;
 }
 
 export interface RecommendationDraft {

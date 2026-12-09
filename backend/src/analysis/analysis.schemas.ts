@@ -10,7 +10,7 @@ const PARAMETERS = ['TEMPERATURE', 'HUMIDITY', 'LUMINOSITY'] as const;
 const SEVERITIES = ['LOW', 'MEDIUM', 'HIGH'] as const;
 const DIRECTIONS = ['INCREASE', 'DECREASE'] as const;
 const PROCESSING_STATUSES = ['COMPLETED', 'PARTIAL', 'FALLBACK', 'NOT_REQUIRED'] as const;
-const SOURCES = ['LLM', 'SIMILAR_CASE', 'RULES', 'NONE'] as const;
+const SOURCES = ['LLM', 'RULES', 'NONE'] as const;
 
 export const analysisInputSchema = z.object(
   {

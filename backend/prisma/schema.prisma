@@ -52,7 +52,6 @@ enum ProcessingStatus {
 /// De onde vieram as recomendações exibidas ao usuário.
 enum RecommendationSource {
   LLM
-  SIMILAR_CASE
   RULES
   NONE
 }
@@ -111,9 +110,6 @@ model Analysis {
   processingStatus     ProcessingStatus     @map("processing_status")
   recommendationSource RecommendationSource @map("recommendation_source")
   diagnosis            String?              @db.Text
-  /// Chave determinística do problema (ex.: "TEMPERATURE:ABOVE_MAX:HIGH|HUMIDITY:BELOW_MIN:MEDIUM"),
-  /// usada para encontrar casos similares já validados.
-  problemSignature     String               @map("problem_signature") @db.VarChar(255)
 
   llmProvider     String? @map("llm_provider") @db.VarChar(50)
   llmModel        String? @map("llm_model") @db.VarChar(100)
@@ -131,7 +127,6 @@ model Analysis {
 
   @@index([plantId, createdAt])
   @@index([createdAt])
-  @@index([problemSignature])
   @@map("analyses")
 }
 

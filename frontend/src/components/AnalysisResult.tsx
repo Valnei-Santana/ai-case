@@ -80,7 +80,7 @@ function ViolationItem({ violation }: { violation: Violation }) {
 }
 
 function ProcessingNotice({ analysis }: { analysis: Analysis }) {
-  const { status, source } = analysis.processing;
+  const { status } = analysis.processing;
 
   if (status === 'NOT_REQUIRED') {
     return (
@@ -90,13 +90,7 @@ function ProcessingNotice({ analysis }: { analysis: Analysis }) {
     );
   }
   if (status === 'FALLBACK') {
-    return (
-      <p className="prescription__note">
-        {source === 'SIMILAR_CASE'
-          ? 'Recomendações baseadas em um caso parecido já analisado.'
-          : 'Recomendações padrão para cada problema encontrado.'}
-      </p>
-    );
+    return <p className="prescription__note">Recomendações padrão para cada problema encontrado.</p>;
   }
   return null;
 }

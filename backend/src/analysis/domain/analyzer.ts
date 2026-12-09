@@ -1,4 +1,3 @@
-import { buildProblemSignature } from './problem-signature';
 import { luminositySeverity, numericSeverity } from './severity';
 import type {
   ConditionAnalysis,
@@ -71,6 +70,5 @@ export function analyzeConditions(
   return {
     status: violations.length > 0 ? 'ATTENTION' : 'OK',
     violations,
-    problemSignature: buildProblemSignature(violations),
   };
 }

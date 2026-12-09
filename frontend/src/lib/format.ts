@@ -43,7 +43,6 @@ export const PROCESSING_LABEL: Record<ProcessingStatus, string> = {
 
 export const SOURCE_LABEL: Record<RecommendationSource, string> = {
   LLM: 'IA',
-  SIMILAR_CASE: 'Caso similar',
   RULES: 'Regras',
   NONE: '—',
 };

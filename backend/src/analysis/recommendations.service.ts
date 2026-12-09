@@ -1,12 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import type { ProcessingStatus, RecommendationSource } from '@prisma/client';
-import { PrismaService } from '../database/prisma.service';
 import { type LlmTrace, LlmService } from '../llm/llm.service';
-import {
-  type PreviousRecommendation,
-  adaptPreviousRecommendations,
-  reviewRecommendations,
-} from './domain/consistency';
+import { reviewRecommendations } from './domain/consistency';
 import { buildRuleDiagnosis, buildRuleRecommendations } from './domain/recommendations';
 import type {
   ConditionAnalysis,
@@ -36,10 +31,7 @@ export interface RecommendationOutcome {
 export class RecommendationsService {
   private readonly logger = new Logger(RecommendationsService.name);
 
-  constructor(
-    private readonly llm: LlmService,
-    private readonly prisma: PrismaService,
-  ) {}
+  constructor(private readonly llm: LlmService) {}
 
   async recommend(input: RecommendationInput): Promise<RecommendationOutcome> {
     const { violations } = input.conditions;
@@ -63,7 +55,7 @@ export class RecommendationsService {
     });
 
     if (!result.ok) {
-      this.logger.warn(`LLM indisponível, usando fallback: ${result.error}`);
+      this.logger.warn(`LLM indisponível, usando as recomendações padrão: ${result.error}`);
       return this.fallback(input, [], result.trace);
     }
 
@@ -74,7 +66,7 @@ export class RecommendationsService {
       return this.fallback(input, review.discarded, { ...result.trace, error });
     }
 
-    // Violações que o LLM não cobriu recebem a recomendação por regras.
+    // Violações que o LLM não cobriu recebem a recomendação padrão.
     const complement = buildRuleRecommendations(review.uncovered);
     const partial = review.discarded.length > 0 || complement.length > 0;
 
@@ -88,58 +80,19 @@ export class RecommendationsService {
     };
   }
 
-  private async fallback(
+  private fallback(
     input: RecommendationInput,
     discarded: DiscardedRecommendation[],
     trace: LlmTrace,
-  ): Promise<RecommendationOutcome> {
-    const { violations, problemSignature } = input.conditions;
-    const diagnosis = buildRuleDiagnosis(violations);
-
-    const previous = await this.findSimilarCase(problemSignature, input.plant.species);
-    if (previous) {
-      const review = adaptPreviousRecommendations(previous, violations);
-      if (review.accepted.length > 0) {
-        return {
-          processingStatus: 'FALLBACK',
-          source: 'SIMILAR_CASE',
-          diagnosis,
-          accepted: [...review.accepted, ...buildRuleRecommendations(review.uncovered)],
-          discarded,
-          llm: trace,
-        };
-      }
-    }
-
+  ): RecommendationOutcome {
+    const { violations } = input.conditions;
     return {
       processingStatus: 'FALLBACK',
       source: 'RULES',
-      diagnosis,
+      diagnosis: buildRuleDiagnosis(violations),
       accepted: buildRuleRecommendations(violations),
       discarded,
       llm: trace,
     };
-  }
-
-  // Só reaproveita análises em que o LLM respondeu e todas as recomendações passaram na validação.
-  private async findSimilarCase(
-    problemSignature: string,
-    species: string,
-  ): Promise<PreviousRecommendation[] | null> {
-    const analysis = await this.prisma.analysis.findFirst({
-      where: {
-        problemSignature,
-        plantSpecies: species,
-        recommendationSource: 'LLM',
-        processingStatus: 'COMPLETED',
-      },
-      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
-      include: { recommendations: { where: { status: 'ACCEPTED' } } },
-    });
-    if (!analysis) return null;
-
-    return analysis.recommendations.flatMap(({ parameter, direction, action }) =>
-      parameter && direction ? [{ parameter, direction, action }] : [],
-    );
   }
 }

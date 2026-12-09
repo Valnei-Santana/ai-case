@@ -99,16 +99,6 @@ Cada parâmetro da leitura é comparado com os limites da planta:
 
 **Divergência do enunciado:** o exemplo de análise do enunciado não lista a luminosidade (planta pede luz indireta, leitura indica direta). Optei por tratá-la como violação, pois contraria o parâmetro cadastrado.
 
-### Assinatura do problema
-
-Cada análise gera uma chave determinística do problema, por exemplo:
-
-```
-TEMPERATURE:ABOVE_MAX:HIGH|HUMIDITY:BELOW_MIN:MEDIUM|LUMINOSITY:INDIRECT>DIRECT:MEDIUM
-```
-
-Ela não depende do valor exato lido (33 °C e 34 °C acima de 28 °C geram a mesma chave), só do tipo e da severidade de cada violação. É usada para encontrar **casos similares já validados** quando o LLM estiver indisponível. Na luminosidade, a chave registra a direção (`INDIRECT>DIRECT` é excesso de luz; `INDIRECT>LOW`, falta), porque as recomendações são opostas.
-
 ## Integração com LLM
 
 O LLM é usado **apenas para redigir** o diagnóstico e as recomendações. Quem decide o que está errado são as regras do backend; quem decide se uma recomendação é aceita também.
@@ -131,12 +121,10 @@ leitura ─► regras do backend ─► violações
      todas aceitas         parte aceita            nenhuma aceita / LLM falhou
       COMPLETED       PARTIAL (completa com regras)        FALLBACK
                                                             │
-                                         caso similar já validado? ── sim ─► SIMILAR_CASE
-                                                            │
-                                                           não ─► RULES
+                                                  recomendações padrão (RULES)
 ```
 
-A análise é **sempre** salva, com o status do processamento, a origem das recomendações (`LLM`, `SIMILAR_CASE`, `RULES` ou `NONE`) e os metadados da chamada (provedor, modelo, versão do prompt, latência, tokens, número de tentativas e erro).
+A análise é **sempre** salva, com o status do processamento, a origem das recomendações (`LLM`, `RULES` ou `NONE`) e os metadados da chamada (provedor, modelo, versão do prompt, latência, tokens, número de tentativas e erro).
 
 ### O que o LLM recebe
 
@@ -174,7 +162,7 @@ Limitação conhecida: a ação continua sendo texto livre do modelo; um texto f
 | HTTP 4xx (ex.: chave inválida) | Sem nova tentativa: repetir não resolve |
 | JSON inválido ou fora do formato | Uma tentativa de correção; persistindo, fallback |
 | Todas as recomendações descartadas | Fallback |
-| Fallback | 1º: **caso similar** (mesma espécie e mesma assinatura do problema, de uma análise em que o LLM respondeu e tudo foi aceito); as ações são reaproveitadas, mas justificativa e prioridade são recalculadas com os valores atuais. 2º: **regras fixas**. |
+| Fallback | Recomendações padrão das regras: uma ação pré-definida por parâmetro e direção, com a justificativa calculada a partir da leitura. |
 
 Nenhuma falha do LLM derruba a requisição: as violações são sempre devolvidas, e o motivo da falha fica em `processing.error`.
 
@@ -252,9 +240,8 @@ erDiagram
     enum luminosity "leitura"
     enum condition_status "OK | ATTENTION"
     enum processing_status "COMPLETED | PARTIAL | FALLBACK | NOT_REQUIRED"
-    enum recommendation_source "LLM | SIMILAR_CASE | RULES | NONE"
+    enum recommendation_source "LLM | RULES | NONE"
     text diagnosis
-    varchar problem_signature "busca de casos similares"
     varchar llm_provider
     varchar llm_model
     varchar prompt_version
@@ -305,7 +292,6 @@ erDiagram
 - **Violações e recomendações em tabelas próprias, não em JSON.** Ficam tipadas por enums, com integridade garantida pelo banco, e podem ser consultadas (ex.: quantas recomendações do LLM foram descartadas por versão de prompt).
 - **Sem duplicação na violação.** Valores esperado e lido não são repetidos em `violations`: já estão em `analyses`. A violação guarda só o que é dela: tipo, desvio e severidade.
 - **Recomendações descartadas são guardadas** (`status = DISCARDED` + motivo). Isso dá transparência ao usuário e permite medir a qualidade das respostas do LLM.
-- **`problem_signature` indexado.** Chave determinística do problema (ex.: `TEMPERATURE:ABOVE_MAX:HIGH|HUMIDITY:BELOW_MIN:MEDIUM`), usada para encontrar casos similares já validados quando o LLM estiver indisponível.
 - **Status separados:** `condition_status` diz se a planta está bem (resultado das regras); `processing_status` diz como terminou a geração das recomendações (inclusive falhas do LLM); `recommendation_source` diz de onde elas vieram.
 - **Enums no banco** para todos os valores fechados (luminosidade, severidade, status), evitando textos inválidos.
 - **Índices** em `analyses(plant_id, created_at)` e `analyses(created_at)` para o histórico filtrado e paginado, mais as chaves estrangeiras.
@@ -475,6 +461,5 @@ Os testes de integração sobem a aplicação inteira e fazem requisições HTTP
 - recomendação contraditória descartada, o cenário especial dos 15 °C (`FALLBACK` por regras);
 - parte das recomendações aceita, com o restante completado por regras (`PARTIAL`);
 - timeout com nova tentativa e fallback;
-- reaproveitamento de caso similar quando o LLM está indisponível;
 - resposta fora do formato, com tentativa de correção;
 - sem violações, o LLM não é chamado.

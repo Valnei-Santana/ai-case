@@ -14,11 +14,6 @@ export interface ReviewResult {
   uncovered: Violation[];
 }
 
-export type PreviousRecommendation = Pick<
-  RecommendationDraft,
-  'parameter' | 'direction' | 'action'
->;
-
 const PARAMETER_NAME: Record<Parameter, string> = {
   TEMPERATURE: 'temperatura',
   HUMIDITY: 'umidade',
@@ -83,16 +78,4 @@ export function reviewRecommendations(
     (violation) => !accepted.some((draft) => draft.parameter === violation.parameter),
   );
   return { accepted, discarded, uncovered };
-}
-
-// Reaproveita as ações de um caso similar já validado; ações de parâmetros que não estão
-// violados agora são ignoradas, e justificativa e prioridade são recalculadas com a leitura atual.
-export function adaptPreviousRecommendations(
-  previous: PreviousRecommendation[],
-  violations: Violation[],
-): ReviewResult {
-  const applicable = previous.filter((recommendation) =>
-    violations.some((violation) => violation.parameter === recommendation.parameter),
-  );
-  return reviewRecommendations(violations, applicable);
 }

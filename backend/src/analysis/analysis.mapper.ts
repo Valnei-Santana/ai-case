@@ -50,7 +50,6 @@ export function toAnalysisData(
     processingStatus: outcome.processingStatus,
     recommendationSource: outcome.source,
     diagnosis: outcome.diagnosis,
-    problemSignature: conditions.problemSignature,
     llmProvider: outcome.llm?.provider ?? null,
     llmModel: outcome.llm?.model ?? null,
     promptVersion: outcome.llm?.promptVersion ?? null,

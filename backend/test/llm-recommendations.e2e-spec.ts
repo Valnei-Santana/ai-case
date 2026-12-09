@@ -146,34 +146,6 @@ describe('Recomendações com LLM (e2e)', () => {
     expect(response.body.recommendations).toHaveLength(3);
   });
 
-  it('reaproveita um caso similar já validado quando o LLM falha', async () => {
-    llm.respondWith(async () =>
-      jsonResponse({
-        diagnosis: 'Calor, ar seco e luz demais.',
-        recommendations: [
-          recommendation('TEMPERATURE', 'DECREASE', 'Levar para o corredor, longe do sol.'),
-          recommendation('HUMIDITY', 'INCREASE', 'Usar um umidificador por perto.'),
-          recommendation('LUMINOSITY', 'DECREASE', 'Usar uma cortina de voal.'),
-        ],
-      }),
-    );
-    await analyze(exampleReading);
-    llm.respondWith(async () => {
-      throw new LlmError('HTTP 503', 'UNAVAILABLE', true);
-    });
-
-    const response = await analyze({ ...exampleReading, temperature: 33 });
-
-    expect(response.body.processing).toMatchObject({ status: 'FALLBACK', source: 'SIMILAR_CASE' });
-    expect(response.body.recommendations[0]).toEqual({
-      parameter: 'TEMPERATURE',
-      direction: 'DECREASE',
-      action: 'Levar para o corredor, longe do sol.',
-      reason: 'Temperatura 5 °C acima do máximo de 28 °C (lido: 33 °C).',
-      priority: 'HIGH',
-    });
-  });
-
   it('rejeita conteúdo injetado na resposta e usa as regras', async () => {
     await request(server)
       .put('/api/plants/1')

@@ -15,10 +15,6 @@ interface AnalysisCreateData extends Omit<Analysis, 'id' | 'createdAt' | 'plantI
 
 interface AnalysisWhere {
   plantId?: number;
-  problemSignature?: string;
-  plantSpecies?: string;
-  recommendationSource?: Analysis['recommendationSource'];
-  processingStatus?: Analysis['processingStatus'];
 }
 
 // Substitui o PrismaService nos testes e2e: testa a camada HTTP sem precisar de MySQL.
@@ -109,24 +105,6 @@ export class InMemoryPrisma {
     findUnique: async ({ where }: { where: { id: number } }): Promise<StoredAnalysis | null> => {
       const analysis = this.analyses.find((item) => item.id === where.id);
       return analysis ? structuredClone(analysis) : null;
-    },
-
-    findFirst: async ({
-      where,
-      include,
-    }: {
-      where: AnalysisWhere;
-      include?: { recommendations?: { where?: { status?: Recommendation['status'] } } };
-    }): Promise<StoredAnalysis | null> => {
-      const [latest] = this.filter(where).sort(
-        (a, b) => b.createdAt.getTime() - a.createdAt.getTime() || b.id - a.id,
-      );
-      if (!latest) return null;
-      const status = include?.recommendations?.where?.status;
-      const copy = structuredClone(latest);
-      if (status)
-        copy.recommendations = copy.recommendations.filter((item) => item.status === status);
-      return copy;
     },
   };
 

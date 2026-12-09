@@ -1,5 +1,5 @@
 import { analyzeConditions } from './analyzer';
-import { adaptPreviousRecommendations, reviewRecommendations } from './consistency';
+import { reviewRecommendations } from './consistency';
 import type { PlantLimits, RecommendationDraft } from './types';
 
 const samambaia: PlantLimits = {
@@ -113,40 +113,5 @@ describe('reviewRecommendations', () => {
       priority: 'MEDIUM',
       reason: expect.stringContaining('3 °C'),
     });
-  });
-});
-
-describe('adaptPreviousRecommendations', () => {
-  const violations = analyzeConditions(samambaia, {
-    temperature: 33,
-    humidity: 65,
-    luminosity: 'INDIRECT',
-  }).violations;
-
-  it('reaproveita a ação e recalcula justificativa e prioridade com os valores atuais', () => {
-    const result = adaptPreviousRecommendations(
-      [{ parameter: 'TEMPERATURE', direction: 'DECREASE', action: 'Mover para a sombra.' }],
-      violations,
-    );
-
-    expect(result.accepted).toEqual([
-      {
-        parameter: 'TEMPERATURE',
-        direction: 'DECREASE',
-        action: 'Mover para a sombra.',
-        reason: 'Temperatura 5 °C acima do máximo de 28 °C (lido: 33 °C).',
-        priority: 'HIGH',
-      },
-    ]);
-  });
-
-  it('ignora recomendações de parâmetros que não estão violados agora', () => {
-    const result = adaptPreviousRecommendations(
-      [{ parameter: 'HUMIDITY', direction: 'INCREASE', action: 'Borrifar água.' }],
-      violations,
-    );
-
-    expect(result.accepted).toEqual([]);
-    expect(result.uncovered).toEqual(violations);
   });
 });

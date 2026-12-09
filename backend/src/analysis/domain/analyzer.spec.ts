@@ -53,7 +53,7 @@ describe('analyzeConditions', () => {
   it('retorna OK sem violações quando tudo está dentro da faixa', () => {
     const result = analyzeConditions(samambaia, idealReading);
 
-    expect(result).toEqual({ status: 'OK', violations: [], problemSignature: 'NONE' });
+    expect(result).toEqual({ status: 'OK', violations: [] });
   });
 
   it.each([
@@ -101,12 +101,6 @@ describe('analyzeConditions', () => {
     const [violation] = analyzeConditions(shadePlant, reading({ luminosity: 'DIRECT' })).violations;
 
     expect(violation).toMatchObject({ parameter: 'LUMINOSITY', severity: 'HIGH' });
-  });
-
-  it('gera a assinatura do problema junto com o resultado', () => {
-    const result = analyzeConditions(samambaia, reading({ temperature: 32, humidity: 35 }));
-
-    expect(result.problemSignature).toBe('TEMPERATURE:ABOVE_MAX:HIGH|HUMIDITY:BELOW_MIN:MEDIUM');
   });
 
   it('não altera os objetos recebidos', () => {

@@ -4,7 +4,7 @@ export type Parameter = 'TEMPERATURE' | 'HUMIDITY' | 'LUMINOSITY';
 export type Direction = 'INCREASE' | 'DECREASE';
 export type ConditionStatus = 'OK' | 'ATTENTION';
 export type ProcessingStatus = 'COMPLETED' | 'PARTIAL' | 'FALLBACK' | 'NOT_REQUIRED';
-export type RecommendationSource = 'LLM' | 'SIMILAR_CASE' | 'RULES' | 'NONE';
+export type RecommendationSource = 'LLM' | 'RULES' | 'NONE';
 
 export interface Range {
   min: number;
