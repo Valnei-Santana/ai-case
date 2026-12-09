@@ -17,12 +17,13 @@ import {
 } from '../lib/format';
 import { type Errors, HUMIDITY_LIMITS, TEMPERATURE_LIMITS, checkNumber } from '../lib/validation';
 import '../styles/analysis.css';
+import '../styles/plant-detail.css';
 
 interface FormState {
   plantId: string;
   temperature: string;
   humidity: string;
-  luminosity: Luminosity;
+  luminosity: Luminosity | '';
 }
 
 const FIELD_KEYS = {
@@ -45,7 +46,7 @@ export function AnalysisPage() {
     plantId: searchParams.get('plantId') ?? '',
     temperature: '',
     humidity: '',
-    luminosity: 'INDIRECT',
+    luminosity: '',
   });
   const [errors, setErrors] = useState<Errors>({});
 
@@ -69,12 +70,14 @@ export function AnalysisPage() {
     if (!selectedId) next.plantId = 'Escolha uma planta';
     const temperature = checkNumber(next, FIELD_KEYS.temperature, 'Temperatura', form.temperature, TEMPERATURE_LIMITS, ' °C');
     const humidity = checkNumber(next, FIELD_KEYS.humidity, 'Umidade', form.humidity, HUMIDITY_LIMITS, '%');
+    const luminosity = form.luminosity;
+    if (!luminosity) next[FIELD_KEYS.luminosity] = 'Informe a luminosidade';
     setErrors(next);
-    if (Object.keys(next).length > 0 || temperature === null || humidity === null) return;
+    if (Object.keys(next).length > 0 || temperature === null || humidity === null || !luminosity) return;
 
     createAnalysis.mutate({
       plantId: Number(selectedId),
-      environment: { temperature, humidity, luminosity: form.luminosity },
+      environment: { temperature, humidity, luminosity },
     });
   }
 
@@ -145,6 +148,9 @@ export function AnalysisPage() {
               value={form.luminosity}
               onChange={(event) => update('luminosity', event.target.value as Luminosity)}
             >
+              <option value="" disabled>
+                Selecione…
+              </option>
               {LUMINOSITY_OPTIONS.map((option) => (
                 <option key={option.value} value={option.value}>
                   {option.label}
@@ -193,7 +199,7 @@ export function AnalysisPage() {
               ●{' '}
               {result.status === 'OK'
                 ? 'ESTÁVEL'
-                : `ATENÇÃO · ${result.violations.length} ${result.violations.length === 1 ? 'VIOLAÇÃO' : 'VIOLAÇÕES'}`}
+                : `ATENÇÃO · ${result.violations.length} ${result.violations.length === 1 ? 'PROBLEMA' : 'PROBLEMAS'}`}
             </p>
           )}
           <dl className="specimen__readouts mono">
@@ -222,8 +228,7 @@ export function AnalysisPage() {
       <div aria-live="polite">
         {createAnalysis.isPending && (
           <Notice tone="info">
-            Analisando: o backend calcula as violações e a IA redige a prescrição (pode levar
-            alguns segundos).
+            Analisando a leitura e preparando os cuidados recomendados (pode levar alguns segundos).
           </Notice>
         )}
         {createAnalysis.isError && !hasServerFieldErrors && (
@@ -232,7 +237,14 @@ export function AnalysisPage() {
       </div>
 
       {result && !createAnalysis.isPending ? (
-        <AnalysisResult analysis={result} />
+        <>
+          <AnalysisResult analysis={result} />
+          {result.plant.id !== null && (
+            <Link to={`/plantas/${result.plant.id}`} className="back-link mono analysis-history-link">
+              Ver histórico desta planta →
+            </Link>
+          )}
+        </>
       ) : (
         !createAnalysis.isPending && (
           <p className="panel empty-state">

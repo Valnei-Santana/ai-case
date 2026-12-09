@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { errorMessage } from '../api/client';
 import { useDeletePlant, usePlants } from '../api/plants';
 import type { Plant } from '../api/types';
@@ -11,23 +12,11 @@ import '../styles/plants.css';
 export function PlantsPage() {
   const plants = usePlants();
   const removePlant = useDeletePlant();
-  const [editing, setEditing] = useState<Plant | null>(null);
   const [formVersion, setFormVersion] = useState(0);
   const [message, setMessage] = useState<string | null>(null);
 
-  function resetForm() {
-    setEditing(null);
-    setFormVersion((version) => version + 1);
-  }
-
   function handleSaved(plant: Plant) {
-    setMessage(editing ? `${plant.name} atualizada.` : `${plant.name} cadastrada.`);
-    resetForm();
-  }
-
-  function handleEdit(plant: Plant) {
-    setMessage(null);
-    setEditing(plant);
+    setMessage(`${plant.name} cadastrada.`);
     setFormVersion((version) => version + 1);
   }
 
@@ -37,10 +26,7 @@ export function PlantsPage() {
     );
     if (!confirmed) return;
     removePlant.mutate(plant.id, {
-      onSuccess: () => {
-        setMessage(`${plant.name} excluída.`);
-        if (editing?.id === plant.id) resetForm();
-      },
+      onSuccess: () => setMessage(`${plant.name} excluída.`),
     });
   }
 
@@ -48,11 +34,16 @@ export function PlantsPage() {
 
   return (
     <>
-      <PageHeader
-        kicker="Plantas"
-        title="Cada planta, com seus limites."
-        description="Os limites ideais de temperatura, umidade e luminosidade de cada planta são a base de todas as análises."
-      />
+      <div className="plants-header">
+        <PageHeader
+          kicker="Plantas"
+          title="Cada planta, com seus limites."
+          description="Os limites ideais de temperatura, umidade e luminosidade de cada planta são a base de todas as análises."
+        />
+        <Link to="/historico" className="btn btn--small">
+          Todas as análises →
+        </Link>
+      </div>
 
       <div aria-live="polite">
         {message && <Notice tone="success">{message}</Notice>}
@@ -72,7 +63,6 @@ export function PlantsPage() {
             <PlantCard
               key={plant.id}
               plant={plant}
-              onEdit={handleEdit}
               onDelete={handleDelete}
               deleting={removePlant.isPending && removePlant.variables === plant.id}
             />
@@ -81,10 +71,10 @@ export function PlantsPage() {
 
         <aside className="panel plants-form">
           <PlantForm
-            key={`${editing?.id ?? 'new'}-${formVersion}`}
-            plant={editing}
+            key={formVersion}
+            plant={null}
             onSaved={handleSaved}
-            onCancel={resetForm}
+            onCancel={() => setFormVersion((version) => version + 1)}
           />
         </aside>
       </div>

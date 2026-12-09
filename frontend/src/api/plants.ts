@@ -9,6 +9,14 @@ export function usePlants() {
   });
 }
 
+export function usePlant(id: number) {
+  return useQuery({
+    queryKey: ['plants', id],
+    queryFn: () => apiRequest<Plant>(`/plants/${id}`),
+    enabled: Number.isInteger(id) && id > 0,
+  });
+}
+
 export function useSavePlant() {
   const queryClient = useQueryClient();
   return useMutation({

@@ -84,29 +84,30 @@
   padding-top: 4px;
 }
 
-.plant-card__table {
-  width: 100%;
-  border-collapse: collapse;
-  font-family: var(--font-mono);
-  font-size: 13px;
+.plants-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 16px 24px;
+  padding-bottom: 24px;
+  border-bottom: 1px solid var(--color-border);
 }
 
-.plant-card__table th,
-.plant-card__table td {
-  padding: 6px 0;
-  border-top: 1px solid var(--color-border);
-  text-align: left;
-  font-weight: 400;
+.plants-header .page-header {
+  padding-bottom: 0;
+  border-bottom: 0;
 }
 
-.plant-card__table thead th {
-  border-top: 0;
-  color: var(--color-text-muted);
-  font-size: 11px;
-  letter-spacing: 1px;
-  text-transform: uppercase;
+.plant-card__name a {
+  color: var(--color-text);
+  text-decoration: none;
 }
 
-.plant-card__table tbody th {
-  color: var(--color-text-muted);
+.plant-card__name a span {
+  color: var(--color-accent);
+}
+
+.plant-card__name a:hover {
+  color: var(--color-accent);
 }

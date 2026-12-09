@@ -69,3 +69,18 @@ export function plantHealth(analysis: Pick<Analysis, 'violations'> | undefined):
     ? 'critical'
     : 'attention';
 }
+
+export function readingSummary(analysis: Pick<Analysis, 'environment'>): string {
+  const { temperature, humidity, luminosity } = analysis.environment;
+  return `${formatNumber(temperature)} °C · ${formatNumber(humidity)}% · luz ${LUMINOSITY_LABEL[luminosity]}`;
+}
+
+export function problemsSummary(analysis: Pick<Analysis, 'violations'>): string {
+  const count = analysis.violations.length;
+  if (count === 0) return 'Tudo dentro dos limites';
+  return count === 1 ? '1 problema' : `${count} problemas`;
+}
+
+export function situationLabel(analysis: Pick<Analysis, 'status'>): string {
+  return analysis.status === 'OK' ? 'Estável' : 'Atenção';
+}

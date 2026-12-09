@@ -454,3 +454,32 @@ button {
   clip: rect(0 0 0 0);
   white-space: nowrap;
 }
+
+/* ---- Tabela de condições (ideal × última leitura) ---------------------- */
+
+.conditions-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: var(--font-mono);
+  font-size: 13px;
+}
+
+.conditions-table th,
+.conditions-table td {
+  padding: 6px 0;
+  border-top: 1px solid var(--color-border);
+  text-align: left;
+  font-weight: 400;
+}
+
+.conditions-table thead th {
+  border-top: 0;
+  color: var(--color-text-muted);
+  font-size: 11px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+
+.conditions-table tbody th {
+  color: var(--color-text-muted);
+}

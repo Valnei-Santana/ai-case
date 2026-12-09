@@ -3,44 +3,22 @@ import { Link } from 'react-router-dom';
 import { useAnalyses } from '../api/analyses';
 import { errorMessage } from '../api/client';
 import { usePlants } from '../api/plants';
-import type { Analysis, ProcessingStatus, Severity } from '../api/types';
 import { AnalysisResult } from '../components/AnalysisResult';
 import { Notice } from '../components/Notice';
 import { PageHeader } from '../components/PageHeader';
 import {
   LUMINOSITY_LABEL,
-  PROCESSING_LABEL,
-  SEVERITY_LABEL,
-  SOURCE_LABEL,
   formatDateTime,
   formatNumber,
+  problemsSummary,
+  readingSummary,
+  situationLabel,
 } from '../lib/format';
 import '../styles/analysis.css';
 import '../styles/history.css';
+import '../styles/plant-detail.css';
 
 const PAGE_SIZE = 10;
-
-const STATUS_TONE: Record<ProcessingStatus, string> = {
-  COMPLETED: 'tone-ok',
-  NOT_REQUIRED: 'tone-info',
-  PARTIAL: 'severity--medium',
-  FALLBACK: 'severity--high',
-};
-
-const SEVERITY_ORDER: Severity[] = ['HIGH', 'MEDIUM', 'LOW'];
-
-function violationSummary(analysis: Analysis): string {
-  if (analysis.violations.length === 0) return '—';
-  const worst = SEVERITY_ORDER.find((severity) =>
-    analysis.violations.some((violation) => violation.severity === severity),
-  );
-  return `${analysis.violations.length} · ${worst ? SEVERITY_LABEL[worst].toLowerCase() : ''}`;
-}
-
-function readingSummary(analysis: Analysis): string {
-  const { temperature, humidity, luminosity } = analysis.environment;
-  return `${formatNumber(temperature)} °C · ${formatNumber(humidity)}% · ${LUMINOSITY_LABEL[luminosity]}`;
-}
 
 export function HistoryPage() {
   const plants = usePlants();
@@ -69,8 +47,11 @@ export function HistoryPage() {
 
   return (
     <>
+      <Link to="/plantas" className="back-link mono">
+        ← Plantas
+      </Link>
       <div className="history-header">
-        <PageHeader kicker="Histórico" title="Tudo o que foi analisado." />
+        <PageHeader kicker="Histórico" title="Todas as análises." />
         <div className="field history-filter">
           <label htmlFor="history-plant" className="field__label">
             Planta
@@ -113,9 +94,8 @@ export function HistoryPage() {
                     <th scope="col">Data</th>
                     <th scope="col">Planta</th>
                     <th scope="col">Leitura</th>
-                    <th scope="col">Violações</th>
-                    <th scope="col">Origem</th>
-                    <th scope="col">Status</th>
+                    <th scope="col">Problemas</th>
+                    <th scope="col">Situação</th>
                     <th scope="col">
                       <span className="sr-only">Ações</span>
                     </th>
@@ -128,12 +108,17 @@ export function HistoryPage() {
                       className={analysis.id === selected?.id ? 'is-selected' : undefined}
                     >
                       <td className="mono muted nowrap">{formatDateTime(analysis.createdAt)}</td>
-                      <td className="strong">{analysis.plant.name}</td>
+                      <td className="strong">
+                        {analysis.plant.id !== null ? (
+                          <Link to={`/plantas/${analysis.plant.id}`}>{analysis.plant.name}</Link>
+                        ) : (
+                          analysis.plant.name
+                        )}
+                      </td>
                       <td className="mono nowrap">{readingSummary(analysis)}</td>
-                      <td className="mono">{violationSummary(analysis)}</td>
-                      <td className="muted">{SOURCE_LABEL[analysis.processing.source]}</td>
-                      <td className={`mono nowrap status-cell ${STATUS_TONE[analysis.processing.status]}`}>
-                        ● {PROCESSING_LABEL[analysis.processing.status]}
+                      <td>{problemsSummary(analysis)}</td>
+                      <td className={`mono nowrap status-cell ${analysis.status === 'OK' ? 'tone-ok' : 'severity--medium'}`}>
+                        ● {situationLabel(analysis)}
                       </td>
                       <td className="actions-cell">
                         <button
