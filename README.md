@@ -136,7 +136,7 @@ leitura ─► regras do backend ─► violações (sem violações: fim, o LLM
 
 Toda análise é salva com o status do processamento, a origem das recomendações (`LLM`, `RULES` ou `NONE`) e os metadados da chamada: modelo, versão do prompt, latência, tokens, tentativas e erro.
 
-**Banco:** `plants` → `analyses` (o histórico) → `violations` e `recommendations`. O schema está em [`backend/prisma/schema.prisma`](backend/prisma/schema.prisma).
+**Banco:** `plants` → `analyses` (o histórico) → `violations` e `recommendations`. O diagrama está no [fim deste documento](#modelo-de-dados).
 
 ## 7. Principais decisões técnicas
 
@@ -175,3 +175,78 @@ Toda análise é salva com o status do processamento, a origem das recomendaçõ
 - **Sem testes automatizados contra o Gemini real** (lentos, pagos e não determinísticos); o comportamento real foi verificado manualmente.
 - **Frontend sem testes automatizados**, e os tipos da API são escritos à mão. Evolução: gerar os tipos a partir do OpenAPI.
 - **Regras de conflito limitadas** a três combinações comuns, por escolha.
+
+## Modelo de dados
+
+Schema completo em [`backend/prisma/schema.prisma`](backend/prisma/schema.prisma). Os campos marcados como *snapshot* copiam os dados da planta no momento da análise.
+
+```mermaid
+erDiagram
+  plants ||--o{ analyses : "tem"
+  analyses ||--|{ violations : "detecta"
+  analyses ||--o{ recommendations : "prescreve"
+
+  plants {
+    int id PK
+    varchar name
+    varchar species
+    float temperature_min "°C"
+    float temperature_max "°C"
+    float humidity_min "%"
+    float humidity_max "%"
+    enum luminosity "LOW | INDIRECT | DIRECT"
+    datetime created_at
+    datetime updated_at
+  }
+
+  analyses {
+    int id PK
+    int plant_id FK "nulo se a planta for excluída"
+    varchar plant_name "snapshot"
+    varchar plant_species "snapshot"
+    float expected_temperature_min "snapshot"
+    float expected_temperature_max "snapshot"
+    float expected_humidity_min "snapshot"
+    float expected_humidity_max "snapshot"
+    enum expected_luminosity "snapshot"
+    float temperature "leitura"
+    float humidity "leitura"
+    enum luminosity "leitura"
+    enum condition_status "OK | ATTENTION"
+    enum processing_status "COMPLETED | PARTIAL | FALLBACK | NOT_REQUIRED"
+    enum recommendation_source "LLM | RULES | NONE"
+    text diagnosis
+    varchar llm_provider
+    varchar llm_model
+    varchar prompt_version
+    int llm_latency_ms
+    int llm_input_tokens
+    int llm_output_tokens
+    int llm_attempts
+    varchar llm_error
+    datetime created_at
+  }
+
+  violations {
+    int id PK
+    int analysis_id FK
+    enum parameter "TEMPERATURE | HUMIDITY | LUMINOSITY"
+    enum condition "ABOVE_MAX | BELOW_MIN | MISMATCH"
+    float deviation "nulo em MISMATCH"
+    enum severity "LOW | MEDIUM | HIGH"
+  }
+
+  recommendations {
+    int id PK
+    int analysis_id FK
+    int position
+    enum parameter
+    enum direction "INCREASE | DECREASE"
+    text action
+    text reason
+    enum priority "LOW | MEDIUM | HIGH"
+    varchar caution
+    enum status "ACCEPTED | DISCARDED"
+    varchar discard_reason
+  }
+```
