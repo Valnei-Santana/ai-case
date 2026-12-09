@@ -123,12 +123,13 @@ export function toAnalysisResponse(analysis: AnalysisWithDetails): AnalysisRespo
     diagnosis: analysis.diagnosis,
     recommendations: recommendations
       .filter((recommendation) => recommendation.status === 'ACCEPTED')
-      .map(({ parameter, direction, action, reason, priority }) => ({
+      .map(({ parameter, direction, action, reason, priority, caution }) => ({
         parameter,
         direction,
         action,
         reason,
         priority,
+        caution,
       })),
     discardedRecommendations: recommendations
       .filter((recommendation) => recommendation.status === 'DISCARDED')

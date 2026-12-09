@@ -42,7 +42,7 @@ describe('describeViolation', () => {
       'Temperatura 4 °C acima do máximo de 28 °C (lido: 32 °C).',
     );
     expect(describeViolation(exampleViolations[1])).toBe(
-      'Umidade 15 p.p. abaixo do mínimo de 50% (lido: 35%).',
+      'Umidade 15 pontos abaixo do mínimo de 50% (lido: 35%).',
     );
     expect(describeViolation(exampleViolations[2])).toBe(
       'Luminosidade direta; a espécie precisa de luz indireta.',

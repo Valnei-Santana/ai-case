@@ -1,6 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import type { ProcessingStatus, RecommendationSource } from '@prisma/client';
 import { type LlmTrace, LlmService } from '../llm/llm.service';
+import { attachCautions } from './domain/conflicts';
 import { reviewRecommendations } from './domain/consistency';
 import { buildRuleDiagnosis, buildRuleRecommendations } from './domain/recommendations';
 import type {
@@ -74,7 +75,7 @@ export class RecommendationsService {
       processingStatus: partial ? 'PARTIAL' : 'COMPLETED',
       source: 'LLM',
       diagnosis: result.output.diagnosis,
-      accepted: [...review.accepted, ...complement],
+      accepted: attachCautions([...review.accepted, ...complement], violations),
       discarded: review.discarded,
       llm: result.trace,
     };
@@ -90,7 +91,7 @@ export class RecommendationsService {
       processingStatus: 'FALLBACK',
       source: 'RULES',
       diagnosis: buildRuleDiagnosis(violations),
-      accepted: buildRuleRecommendations(violations),
+      accepted: attachCautions(buildRuleRecommendations(violations), violations),
       discarded,
       llm: trace,
     };

@@ -161,6 +161,8 @@ model Recommendation {
   action        String               @db.Text
   reason        String               @db.Text
   priority      Severity
+  /// Alerta do backend quando a ação piora outro parâmetro que também precisa de correção
+  caution       String?              @db.VarChar(255)
   status        RecommendationStatus @default(ACCEPTED)
   discardReason String?              @map("discard_reason") @db.VarChar(255)
 

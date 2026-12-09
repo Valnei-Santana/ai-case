@@ -8,8 +8,8 @@ interface AnalysisCreateData extends Omit<Analysis, 'id' | 'createdAt' | 'plantI
   plant: { connect: { id: number } };
   violations: { create: Omit<Violation, 'id' | 'analysisId'>[] };
   recommendations: {
-    create: Omit<Recommendation, 'id' | 'analysisId' | 'discardReason'>[] &
-      { discardReason?: string | null }[];
+    create: Omit<Recommendation, 'id' | 'analysisId' | 'discardReason' | 'caution'>[] &
+      { discardReason?: string | null; caution?: string | null }[];
   };
 }
 
@@ -76,6 +76,7 @@ export class InMemoryPrisma {
         })),
         recommendations: recommendations.create.map((recommendation) => ({
           discardReason: null,
+          caution: null,
           ...recommendation,
           id: this.nextId.recommendation++,
           analysisId: id,

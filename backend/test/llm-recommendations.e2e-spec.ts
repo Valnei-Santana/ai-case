@@ -176,4 +176,27 @@ describe('Recomendações com LLM (e2e)', () => {
     expect(response.body.processing.source).toBe('RULES');
     expect(response.body.processing.error).toContain('Resposta inválida do LLM');
   });
+
+  it('alerta quando mais luz piora a umidade baixa, com o LLM ou com as regras', async () => {
+    const dryAndDark = { temperature: 22, humidity: 35, luminosity: 'LOW' };
+    const lightCaution = (body: {
+      recommendations: { parameter: string; caution: string | null }[];
+    }) => body.recommendations.find((item) => item.parameter === 'LUMINOSITY')?.caution;
+
+    const withLlm = await analyze(dryAndDark);
+    expect(withLlm.body.processing.source).toBe('LLM');
+    expect(lightCaution(withLlm.body)).toContain('acompanhe a umidade');
+
+    llm.respondWith(async () => {
+      throw new LlmError('Gemini respondeu HTTP 503', 'UNAVAILABLE', true);
+    });
+    const withRules = await analyze(dryAndDark);
+    expect(withRules.body.processing.source).toBe('RULES');
+    expect(lightCaution(withRules.body)).toContain('acompanhe a umidade');
+    expect(
+      withRules.body.recommendations.find(
+        (item: { parameter: string }) => item.parameter === 'HUMIDITY',
+      ).caution,
+    ).toBeNull();
+  });
 });

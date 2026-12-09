@@ -70,6 +70,7 @@ const recommendationResponse = z.object({
   action: z.string(),
   reason: z.string(),
   priority: z.enum(SEVERITIES),
+  caution: z.string().nullable(),
 });
 
 const discardedRecommendationResponse = z.object({

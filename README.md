@@ -90,10 +90,10 @@ Cada parâmetro da leitura é comparado com os limites da planta:
 | Parâmetro | LOW | MEDIUM | HIGH |
 |---|---|---|---|
 | Temperatura | desvio < 2 °C | 2 a < 4 °C | ≥ 4 °C |
-| Umidade | desvio < 10 p.p. | 10 a < 20 p.p. | ≥ 20 p.p. |
+| Umidade | desvio < 10 pontos | 10 a < 20 pontos | ≥ 20 pontos |
 | Luminosidade | — | um nível de diferença (ex.: indireta → direta) | extremos opostos (sombra ↔ sol direto) |
 
-**Por que limiares absolutos e não percentuais?** O exemplo do enunciado classifica a temperatura 4 °C acima como `HIGH` e a umidade 15 p.p. abaixo como `MEDIUM`. Qualquer critério percentual (desvio em relação à faixa ou ao limite) classificaria a umidade como mais grave, contrariando o exemplo. Limiares absolutos por parâmetro reproduzem o exemplo e refletem que a temperatura causa estresse mais rápido que a umidade. Os limiares ficam numa tabela única (`severity.ts`) e poderiam, numa evolução, variar por espécie.
+**Por que limiares absolutos e não percentuais?** O exemplo do enunciado classifica a temperatura 4 °C acima como `HIGH` e a umidade 15 pontos abaixo como `MEDIUM`. Qualquer critério percentual (desvio em relação à faixa ou ao limite) classificaria a umidade como mais grave, contrariando o exemplo. Limiares absolutos por parâmetro reproduzem o exemplo e refletem que a temperatura causa estresse mais rápido que a umidade. Os limiares ficam numa tabela única (`severity.ts`) e poderiam, numa evolução, variar por espécie.
 
 **Luminosidade não tem `LOW`:** qualquer luz errada é relevante; a severidade só distingue um nível de diferença (`MEDIUM`) de extremos opostos (`HIGH`).
 
@@ -140,6 +140,7 @@ Um JSON com a planta (nome e espécie), os parâmetros ideais, a leitura e **as 
    - Direção **contrária** à violação → descartada. Ex.: temperatura de 15 °C (abaixo do mínimo) e o modelo sugere "reduzir a temperatura" → descartada com o motivo *"Contradiz o diagnóstico: a temperatura está abaixo do mínimo; é preciso aumentar."* (cenário especial do enunciado).
    - **Justificativa e prioridade** da recomendação aceita vêm sempre do backend (a descrição da violação e a severidade), nunca do modelo.
 3. **Violações sem recomendação aceita** recebem a recomendação por regras.
+4. **Conflitos entre correções** recebem um alerta (`caution`) calculado pelo backend, com a IA ou no fallback. Uma ação pode piorar outro parâmetro que também precisa de correção: com umidade baixa e pouca luz, levar a planta ao sol aquece e resseca o ar. As regras ficam em `domain/conflicts.ts` (mais luz × falta de umidade, mais luz × calor, aquecer × falta de umidade) e são detectadas pelas direções exigidas, não pelo texto do modelo. A lista é curta de propósito: cobre os efeitos colaterais comuns sem virar um simulador de clima.
 
 As recomendações descartadas são **salvas e exibidas** com o motivo: o usuário vê o que foi filtrado, e o histórico permite medir a qualidade das respostas do modelo.
 
@@ -271,6 +272,7 @@ erDiagram
     text action
     text reason
     enum priority "LOW | MEDIUM | HIGH"
+    varchar caution
     enum status "ACCEPTED | DISCARDED"
     varchar discard_reason
   }

@@ -208,6 +208,12 @@ export function AnalysisResult({ analysis, stacked = false }: AnalysisResultProp
                   </p>
                   <p className="rx-item__action">{recommendation.action}</p>
                   <p className="rx-item__reason mono">{recommendation.reason}</p>
+                  {recommendation.caution && (
+                    <p className="rx-item__caution">
+                      <span aria-hidden="true">⚠ </span>
+                      {recommendation.caution}
+                    </p>
+                  )}
                 </div>
               </li>
             ))}

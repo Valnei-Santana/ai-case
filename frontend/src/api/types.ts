@@ -58,6 +58,7 @@ export interface Recommendation {
   action: string;
   reason: string;
   priority: Severity;
+  caution: string | null;
 }
 
 export interface DiscardedRecommendation {

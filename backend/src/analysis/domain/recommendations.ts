@@ -55,7 +55,7 @@ export function describeViolation(violation: Violation): string {
   if (violation.parameter === 'LUMINOSITY') {
     return `Luminosidade ${LUMINOSITY_LABEL[violation.actual]}; a espécie precisa de luz ${LUMINOSITY_LABEL[violation.expected]}.`;
   }
-  const unit = violation.parameter === 'TEMPERATURE' ? ' °C' : ' p.p.';
+  const unit = violation.parameter === 'TEMPERATURE' ? ' °C' : ' pontos';
   const limitUnit = violation.parameter === 'TEMPERATURE' ? ' °C' : '%';
   const name = violation.parameter === 'TEMPERATURE' ? 'Temperatura' : 'Umidade';
   const limit =
