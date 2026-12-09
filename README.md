@@ -450,18 +450,38 @@ Para apagar também os dados do banco: `docker compose down -v`.
 
 ```bash
 cd backend
-npm test             # testes unitários (regras de análise e de validação)
-npm run test:e2e     # testes de integração das rotas HTTP
+npm test             # unitários: regras de análise, severidade, validação da IA e conflitos
+npm run test:e2e     # rotas HTTP com banco em memória e LLM simulado
+npm run test:int     # integração com MySQL real (precisa do banco do docker compose no ar)
 
 cd ../frontend
 npm run typecheck    # checagem de tipos
 ```
 
-Os testes de integração sobem a aplicação inteira e fazem requisições HTTP reais, mas usam um banco **em memória** no lugar do Prisma e um provedor de LLM controlado pelo teste. Assim cobrem rotas, validação, códigos de status e formato de erro, além dos cenários de IA, sem precisar de MySQL nem de chave de API:
+Os testes estão onde está o risco:
 
-- resposta correta do LLM (`COMPLETED`);
-- recomendação contraditória descartada, o cenário especial dos 15 °C (`FALLBACK` por regras);
-- parte das recomendações aceita, com o restante completado por regras (`PARTIAL`);
-- timeout com nova tentativa e fallback;
-- resposta fora do formato, com tentativa de correção;
-- sem violações, o LLM não é chamado.
+- **Unitários (domínio e LLM):** as regras de análise são funções puras, testadas nas bordas dos limites (ex.: desvio de 19,9 é severidade média, 20 é alta). O fluxo da IA é testado com respostas erradas de propósito: timeout, HTTP 429/5xx, JSON inválido, recomendação contraditória e conteúdo injetado.
+- **Ponta a ponta (`test:e2e`):** sobem a aplicação inteira e fazem requisições HTTP reais, com um banco **em memória** e um provedor de LLM controlado pelo teste. Cobrem rotas, validação, códigos de status, formato de erro e os cenários do enunciado:
+  - resposta correta do LLM (`COMPLETED`);
+  - recomendação contraditória descartada, o cenário especial dos 15 °C;
+  - parte das recomendações aceita, com o restante completado por regras (`PARTIAL`);
+  - timeout com nova tentativa e fallback;
+  - resposta fora do formato, com tentativa de correção;
+  - alerta de conflito entre correções, com a IA e no fallback;
+  - sem violações, o LLM não é chamado.
+- **Integração (`test:int`):** o banco em memória não pega erro de migration, de tipo de coluna ou de chave estrangeira. Por isso uma suíte pequena roda contra o **MySQL real**: aplica as migrations, relê a análise do banco e compara com a resposta, confere que excluir a planta mantém o histórico (`ON DELETE SET NULL`), a paginação e a ordenação do histórico, e a exclusão em cascata de violações e recomendações.
+
+  Ela usa o banco `smartgarden_test`, derivado do `DATABASE_URL` do `.env` (ou `TEST_DATABASE_URL`), e se recusa a rodar num banco cujo nome não termine em `_test`, porque apaga os dados a cada teste.
+
+### CI
+
+O GitHub Actions (`.github/workflows/ci.yml`) roda em cada push e pull request:
+
+| Job | O que verifica |
+|---|---|
+| Backend | lint, tipos, testes unitários, testes de ponta a ponta e build |
+| Backend · MySQL | migrations e testes de integração contra um MySQL 8.4 real |
+| Frontend | tipos e build de produção |
+| Docker | build das imagens do `docker compose` a partir de um clone limpo |
+
+Não há testes automatizados contra o Gemini real: seriam lentos, pagos e não determinísticos. O comportamento com o provedor real foi verificado manualmente.

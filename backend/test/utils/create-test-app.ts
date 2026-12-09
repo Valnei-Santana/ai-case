@@ -8,10 +8,15 @@ import { FakeLlmProvider } from '../../src/llm/fake.provider';
 import { LLM_PROVIDER, type LlmProvider } from '../../src/llm/llm-provider';
 import { InMemoryPrisma } from './in-memory-prisma';
 
+interface TestAppOptions {
+  llm?: LlmProvider;
+  prisma?: object;
+}
+
 export async function createTestApp(
-  options: { llm?: LlmProvider } = {},
-): Promise<{ app: INestApplication; prisma: InMemoryPrisma }> {
-  const prisma = new InMemoryPrisma();
+  options: TestAppOptions = {},
+): Promise<{ app: INestApplication }> {
+  const prisma = options.prisma ?? new InMemoryPrisma();
   const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
     .overrideProvider(PrismaService)
     .useValue(prisma)
@@ -24,5 +29,5 @@ export async function createTestApp(
   const app = moduleRef.createNestApplication();
   configureApp(app);
   await app.init();
-  return { app, prisma };
+  return { app };
 }
